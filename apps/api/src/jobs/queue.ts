@@ -13,6 +13,8 @@ export interface JobData {
   "order-import": { marketplaceId?: string };
   /** Safety net: find listings waiting for a sync and queue them. */
   "sweep-pending-listings": Record<string, never>;
+  /** Flag support tickets that just went past their SLA deadline. */
+  "sla-check": Record<string, never>;
 }
 
 export type JobName = keyof JobData;
@@ -45,11 +47,13 @@ export const JOB_SETTINGS: Record<
   "listing-sync": { attempts: 5, backoffMs: 2_000 },
   "order-import": { attempts: 3, backoffMs: 5_000 },
   "sweep-pending-listings": { attempts: 1, backoffMs: 0 },
+  "sla-check": { attempts: 1, backoffMs: 0 },
 };
 
 /** Jobs that run on a timer. */
 export const REPEATING_JOBS: { name: JobName; everyMs: number }[] = [
   { name: "sweep-pending-listings", everyMs: 30_000 },
+  { name: "sla-check", everyMs: 5 * 60_000 },
   { name: "order-import", everyMs: 5 * 60_000 },
 ];
 

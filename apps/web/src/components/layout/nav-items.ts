@@ -1,5 +1,6 @@
 import {
   LayoutDashboardIcon,
+  LifeBuoyIcon,
   MonitorSmartphoneIcon,
   PackageIcon,
   ShoppingCartIcon,
@@ -49,6 +50,12 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/marketplaces",
         icon: StoreIcon,
         permission: "marketplaces:read",
+      },
+      {
+        label: "Support",
+        href: "/support",
+        icon: LifeBuoyIcon,
+        permission: "support:read",
       },
     ],
   },

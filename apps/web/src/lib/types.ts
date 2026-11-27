@@ -359,3 +359,72 @@ export interface SyncRun {
   finishedAt: string | null;
   marketplace: { name: string };
 }
+
+export type TicketPriority = "URGENT" | "HIGH" | "MEDIUM" | "LOW";
+export const TICKET_PRIORITIES: TicketPriority[] = [
+  "URGENT",
+  "HIGH",
+  "MEDIUM",
+  "LOW",
+];
+export type TicketStatus =
+  "OPEN" | "IN_PROGRESS" | "WAITING_ON_CUSTOMER" | "RESOLVED" | "CLOSED";
+export const TICKET_STATUSES: TicketStatus[] = [
+  "OPEN",
+  "IN_PROGRESS",
+  "WAITING_ON_CUSTOMER",
+  "RESOLVED",
+  "CLOSED",
+];
+
+export interface TicketListItem {
+  id: string;
+  number: number;
+  subject: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  slaDueAt: string;
+  slaBreached: boolean;
+  resolvedAt: string | null;
+  updatedAt: string;
+  customer: { id: string; name: string };
+  assignee: { id: string; name: string } | null;
+  messageCount: number;
+}
+
+export interface TicketAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export interface TicketMessage {
+  id: string;
+  body: string;
+  isInternal: boolean;
+  from: "staff" | "customer";
+  authorName: string;
+  createdAt: string;
+  attachments: TicketAttachment[];
+}
+
+export interface TicketDetail extends Omit<TicketListItem, "messageCount"> {
+  createdAt: string;
+  firstResponseAt: string | null;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    city: string | null;
+  };
+  order: { id: string; orderNumber: string; status: OrderStatus } | null;
+  messages: TicketMessage[];
+}
+
+export interface Agent {
+  id: string;
+  name: string;
+  role: Role;
+}

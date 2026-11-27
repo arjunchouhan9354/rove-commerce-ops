@@ -20,6 +20,7 @@ import { marketplacesRoutes } from "./modules/marketplaces/marketplaces.routes.j
 import type { ModuleDeps } from "./modules/moduleDeps.js";
 import { ordersRoutes } from "./modules/orders/orders.routes.js";
 import { productsRoutes } from "./modules/products/products.routes.js";
+import { supportRoutes } from "./modules/support/support.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 
 /** Everything the app needs from outside. Tests pass their own versions. */
@@ -87,6 +88,7 @@ export function createApp({
   app.use("/api/v1/orders", ordersRoutes(deps));
   app.use("/api/v1/customers", customersRoutes(deps));
   app.use("/api/v1/marketplaces", marketplacesRoutes(deps));
+  app.use("/api/v1/support", supportRoutes(deps));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,12 +1,12 @@
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createBullmqQueue } from "./jobs/bullmqQueue.js";
+import { createJobHandlers } from "./jobs/handlers.js";
 import { createInlineQueue } from "./jobs/inlineQueue.js";
 import { createLogger } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
 import { createLocalStorage, createS3Storage } from "./lib/storage.js";
 import { createMockAdapters } from "./modules/marketplaces/adapters/mockAdapter.js";
-import { createMarketplaceJobs } from "./modules/marketplaces/marketplace.jobs.js";
 
 const env = loadEnv();
 const logger = createLogger(env);
@@ -21,7 +21,7 @@ logger.info(`File storage: ${env.STORAGE_DRIVER}`);
 const bullmq = env.REDIS_URL ? createBullmqQueue(env.REDIS_URL, logger) : null;
 const inline = bullmq ? null : createInlineQueue(logger);
 const queue = bullmq ?? inline!;
-const handlers = createMarketplaceJobs({
+const handlers = createJobHandlers({
   prisma,
   adapters: createMockAdapters(),
   queue,

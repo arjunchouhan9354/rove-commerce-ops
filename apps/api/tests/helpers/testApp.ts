@@ -4,7 +4,7 @@ import request from "supertest";
 import type { Express } from "express";
 import { createLocalStorage } from "../../src/lib/storage.js";
 import { createInlineQueue } from "../../src/jobs/inlineQueue.js";
-import { createMarketplaceJobs } from "../../src/modules/marketplaces/marketplace.jobs.js";
+import { createJobHandlers } from "../../src/jobs/handlers.js";
 import { createTestAdapters } from "./testAdapters.js";
 import { createApp } from "../../src/app.js";
 import type { AppEnv } from "../../src/config/env.js";
@@ -56,7 +56,7 @@ export const testAdapters = createTestAdapters();
 
 export function buildTestApp(overrides: Partial<AppEnv> = {}): Express {
   testQueue.setHandlers(
-    createMarketplaceJobs({
+    createJobHandlers({
       prisma: testPrisma(),
       adapters: testAdapters,
       queue: testQueue,

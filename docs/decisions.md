@@ -133,3 +133,15 @@ The concurrent-removals test once returned two 500 errors instead of clean "not 
 - **"Sync all" is one tracked run.** Each listing job counts its final result into the run with a single atomic `UPDATE`, so jobs finishing at the same moment can't miscount or both decide they were last.
 - **Job ids de-duplicate** (`listing-<id>`), so the sweeper and a user's "Sync now" can't queue the same listing twice. Finished jobs are removed at once, because BullMQ also refuses a new job whose id still exists as a finished one.
 - `msgpackr-extract`'s install script (a native speed-up, compiled with node-gyp) is denied: msgpackr works in plain JavaScript and Windows/CI builds stay simple.
+
+## 21. Support: SLA, conversation, private attachments
+
+- **SLA from priority** (urgent 4 h, high 8 h, medium 24 h, low 72 h), counted from when the ticket was opened. Changing the priority moves the deadline. Breach is computed live in every response (open and past the deadline, or resolved late) and also stored by an `sla-check` job every 5 minutes, which notifies the assignee and managers. The job flips the flag with a conditional update (`WHERE sla_breached = false`), so each breach is announced exactly once even if two workers run it.
+- **Conversation:** the customer's messages, staff replies and internal notes (only staff see them). The first reply the customer can see sets `firstResponseAt` and moves an open ticket to "in progress"; notes don't.
+- **Attachments are private.** Up to 3 per message, 5 MB each, and the type (images, PDF, plain text) is decided from the file's bytes. Every file is checked before anything is saved, so one bad file rejects the whole message. If saving the message fails, the stored files are deleted again. User file names are cleaned and only used for display: storage keys are random.
+- **Downloads use a 5-minute link**, because a browser following a link can't send our in-memory access token. The API checks the permission first, then returns either an S3 pre-signed URL (production) or its own HMAC-signed URL (local storage). Changing the file id or the expiry breaks the signature. Files are always served as downloads (`Content-Disposition: attachment`) with `Content-Security-Policy: sandbox`, so an uploaded file can never run as a page on our domain.
+
+**Found while testing in a browser:**
+- If a user kept typing while a slow message (with files) was still sending, the earlier send's success handler cleared the box and wiped the new text. The reply box is now locked while sending, and the success message describes what was actually sent.
+- Opening the download with `window.open` after waiting for the link is often blocked as a pop-up. The page now points the current tab at the link; because the file is an attachment, the browser downloads it and stays on the page.
+- React's purity lint rule flagged `Date.now()` during render in the SLA countdown. A `useNow()` hook now ticks every minute, which also keeps the countdown current.

@@ -40,7 +40,10 @@ export function createMarketplaceJobs({
   adapters,
   queue,
   logger,
-}: Deps): JobHandlers {
+}: Deps): Pick<
+  JobHandlers,
+  "listing-sync" | "order-import" | "sweep-pending-listings"
+> {
   /**
    * Records the final result of one listing inside a "sync all" run.
    * One atomic UPDATE, so several jobs finishing at the same moment can't miscount
