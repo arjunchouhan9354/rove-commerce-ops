@@ -13,6 +13,7 @@ import { requestLogger } from "./middleware/requestLogger.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { categoriesRoutes } from "./modules/categories/categories.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { inventoryRoutes } from "./modules/inventory/inventory.routes.js";
 import type { ModuleDeps } from "./modules/moduleDeps.js";
 import { productsRoutes } from "./modules/products/products.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
@@ -75,6 +76,7 @@ export function createApp({
   app.use("/api/v1/users", usersRoutes(deps));
   app.use("/api/v1/categories", categoriesRoutes(deps));
   app.use("/api/v1/products", productsRoutes(deps));
+  app.use("/api/v1/inventory", inventoryRoutes(deps));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

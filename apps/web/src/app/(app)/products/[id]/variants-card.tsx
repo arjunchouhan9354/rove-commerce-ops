@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,7 +97,13 @@ export function VariantsCard({
                   )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {variant.stock.available}
+                  <Link
+                    href={`/inventory/${variant.id}`}
+                    className="underline-offset-4 hover:underline"
+                    title="Stock by warehouse"
+                  >
+                    {variant.stock.available}
+                  </Link>
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums sm:table-cell">
                   {variant.stock.onHand}

@@ -93,3 +93,16 @@ shadcn/ui components (they're copied into the repo, so they're ours to read and 
 ## 16. A lock stuck on a pooled connection
 
 The integration tests run `prisma migrate deploy` on the test database first. Once it ran through Neon's pooler, the migration lock (a Postgres advisory lock) stayed on a pooled server connection that the pooler then kept reusing, so every later migration timed out. The test setup now refuses a pooled URL for migrations and uses `TEST_DIRECT_URL`, the same rule as `DIRECT_URL` for the main database.
+
+## 17. The inventory engine: one conditional UPDATE per stock change
+
+Every change to stock (reserve, release, ship, adjust, transfer) is one SQL statement whose `WHERE` carries the rule, for example `... SET reserved = reserved + 3 WHERE ... AND on_hand - reserved >= 3`. Postgres evaluates the condition and writes the row in one step while holding the row lock, so there is no gap between "check" and "write" for another request to slip into. Zero rows updated means "not enough stock", which becomes `409 INSUFFICIENT_STOCK` with the available and requested numbers.
+
+- **Proved by tests:** 10 concurrent reservations for the last 3 units → exactly 3 succeed; 8 concurrent removals from 5 units → exactly 5 succeed and stock stops at 0.
+- **Ledger:** every change writes an `inventory_movements` row in the same transaction. Opening count + receipts − shipments ± transfers always equals today's on-hand.
+- **Transfers** lock both warehouse rows in a fixed order (by warehouse id) before changing them, so two opposite transfers at the same moment can't deadlock.
+- **Low-stock alerts** fire only when available stock *crosses* below the threshold (a pure function, unit-tested). Alerting while already low would notify on every sale.
+- **Marketplaces:** any stock change marks the variant's listings `PENDING` for resync, except listings with a fixed `stockOverride`.
+- These functions take a transaction client, so the orders module can reserve stock for every line of an order inside the order's own transaction: all lines or none.
+
+Raw SQL is used where columns are compared with each other (`on_hand - reserved`), which Prisma's query builder can't express; every value is still passed as a parameter, never concatenated into the SQL text.

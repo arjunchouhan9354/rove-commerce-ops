@@ -3,6 +3,7 @@ import {
   MonitorSmartphoneIcon,
   PackageIcon,
   UsersIcon,
+  WarehouseIcon,
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/lib/types";
@@ -40,6 +41,12 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/products",
         icon: PackageIcon,
         permission: "products:read",
+      },
+      {
+        label: "Inventory",
+        href: "/inventory",
+        icon: WarehouseIcon,
+        permission: "inventory:read",
       },
     ],
   },

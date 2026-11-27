@@ -140,3 +140,73 @@ export interface ProductDetail {
   media: ProductMedia[];
   activity: ActivityEntry[];
 }
+
+export interface Warehouse {
+  id: string;
+  code: string;
+  name: string;
+  city: string | null;
+}
+
+export interface StockRow {
+  id: string;
+  variantId: string;
+  sku: string;
+  variantName: string;
+  productId: string;
+  productName: string;
+  warehouseId: string;
+  warehouseCode: string;
+  onHand: number;
+  reserved: number;
+  available: number;
+  lowStockThreshold: number;
+  updatedAt: string;
+}
+
+export interface InventorySummary {
+  rows: number;
+  unitsOnHand: number;
+  unitsReserved: number;
+  lowStock: number;
+  outOfStock: number;
+}
+
+export interface WarehouseLevel {
+  warehouseId: string;
+  warehouseCode: string;
+  warehouseName: string;
+  onHand: number;
+  reserved: number;
+  available: number;
+  lowStockThreshold: number;
+}
+
+export interface VariantStock {
+  id: string;
+  sku: string;
+  name: string;
+  product: { id: string; name: string };
+  levels: WarehouseLevel[];
+}
+
+export type MovementType =
+  | "ADJUSTMENT"
+  | "TRANSFER_OUT"
+  | "TRANSFER_IN"
+  | "RESERVE"
+  | "RELEASE"
+  | "SHIP";
+
+export interface StockMovement {
+  id: string;
+  type: MovementType;
+  quantity: number;
+  reason: string | null;
+  refType: string | null;
+  refId: string | null;
+  sku: string;
+  warehouseCode: string;
+  actorName: string;
+  createdAt: string;
+}
