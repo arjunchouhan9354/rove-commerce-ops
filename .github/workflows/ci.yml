@@ -8,6 +8,26 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+
+    # A throwaway Postgres for the integration tests. It exists only for this run.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rove_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rove_test
+
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +48,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
+      - name: Test (unit + integration against Postgres)
         run: npm test
 
       - name: Build

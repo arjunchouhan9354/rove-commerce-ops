@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/app.js";
 import { createLogger } from "../../src/lib/logger.js";
 import type { PrismaClient } from "../../src/lib/prisma.js";
+import { TEST_ENV } from "../helpers/testApp.js";
 
 // These checks don't need a database, so Prisma is replaced by a tiny stand-in.
 function buildApp(databaseUp = true) {
@@ -13,7 +14,7 @@ function buildApp(databaseUp = true) {
     },
   } as unknown as PrismaClient;
   return createApp({
-    env: { CORS_ORIGINS: ["http://localhost:3000"] },
+    env: TEST_ENV,
     logger: createLogger({ NODE_ENV: "test", LOG_LEVEL: "silent" }),
     prisma,
   });

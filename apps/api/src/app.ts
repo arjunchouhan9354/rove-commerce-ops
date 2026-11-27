@@ -1,17 +1,22 @@
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import type { Logger } from "pino";
-import type { Env } from "./config/env.js";
+import type { AppEnv } from "./config/env.js";
 import type { PrismaClient } from "./lib/prisma.js";
+import { createRequireAuth } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
-import { apiRateLimit } from "./middleware/rateLimit.js";
+import { createApiRateLimit } from "./middleware/rateLimit.js";
 import { requestLogger } from "./middleware/requestLogger.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import type { ModuleDeps } from "./modules/moduleDeps.js";
+import { usersRoutes } from "./modules/users/users.routes.js";
 
 /** Everything the app needs from outside. Tests pass their own versions. */
 export interface AppDeps {
-  env: Pick<Env, "CORS_ORIGINS">;
+  env: AppEnv;
   logger: Logger;
   prisma: PrismaClient;
 }
@@ -29,9 +34,19 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
 
   app.use(requestLogger(logger));
   app.use(express.json({ limit: "100kb" }));
+  app.use(cookieParser());
 
-  app.use("/api", apiRateLimit);
+  app.use("/api", createApiRateLimit(env.API_RATE_LIMIT));
   app.use("/api", healthRoutes(prisma));
+
+  // Feature modules. Each one gets the same dependencies.
+  const deps: ModuleDeps = {
+    env,
+    prisma,
+    requireAuth: createRequireAuth(env.JWT_ACCESS_SECRET),
+  };
+  app.use("/api/v1/auth", authRoutes(deps));
+  app.use("/api/v1/users", usersRoutes(deps));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,0 +1,85 @@
+"use client";
+
+import { Loader2Icon, MenuIcon, XIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Sidebar } from "@/components/layout/sidebar";
+import { UserMenu } from "@/components/layout/user-menu";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
+
+/**
+ * Wraps every logged-in page: sidebar + header.
+ * While the session is being restored it shows a spinner; if there's no session it sends the
+ * visitor to /login. (This only controls what's SHOWN; the API protects the data itself.)
+ */
+export default function AppLayout({ children }: LayoutProps<"/">) {
+  const { state } = useAuth();
+  const router = useRouter();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (state.status === "anonymous") router.replace("/login");
+  }, [state.status, router]);
+
+  if (state.status !== "authenticated") {
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center"
+        aria-busy="true"
+      >
+        <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+        <span className="sr-only">Loading</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:block">
+        <Sidebar />
+      </aside>
+
+      {/* Mobile sidebar (drawer) */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <button
+            className="absolute inset-0 bg-black/40"
+            aria-label="Close menu"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative h-full w-64 border-r bg-sidebar">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="absolute top-2 right-2"
+              aria-label="Close menu"
+              onClick={() => setMobileNavOpen(false)}
+            >
+              <XIcon />
+            </Button>
+            <Sidebar onNavigate={() => setMobileNavOpen(false)} />
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="md:hidden"
+            aria-label="Open menu"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <MenuIcon />
+          </Button>
+          <div className="flex-1" />
+          <UserMenu />
+        </header>
+        <main className="flex-1 p-4 md:p-6">{children}</main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,50 @@
+import {
+  LayoutDashboardIcon,
+  MonitorSmartphoneIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
+import type { Permission } from "@/lib/types";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Hidden from users whose role doesn't have this permission. Omit = everyone. */
+  permission?: Permission;
+}
+
+export interface NavSection {
+  title?: string;
+  items: NavItem[];
+}
+
+/** The sidebar. New modules add their page here. */
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    items: [
+      {
+        label: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboardIcon,
+        permission: "dashboard:view",
+      },
+    ],
+  },
+  {
+    title: "Settings",
+    items: [
+      {
+        label: "Users",
+        href: "/settings/users",
+        icon: UsersIcon,
+        permission: "users:manage",
+      },
+      {
+        label: "My sessions",
+        href: "/settings/sessions",
+        icon: MonitorSmartphoneIcon,
+      },
+    ],
+  },
+];
