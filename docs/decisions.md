@@ -30,3 +30,26 @@ When this project started, npm's `latest` tag for the `prisma` CLI pointed at an
 ## 6. Logs and request IDs
 
 Every request gets an ID (or keeps a safe one sent by a proxy). It's returned in the `X-Request-Id` header and included in every log line, and 500 responses include it, so a user's error report can be matched to the exact log lines. Authorization headers and cookies are redacted from logs.
+
+## 7. Two database URLs: pooled for the app, direct for migrations
+
+The app connects through Neon's connection pooler (many short requests share a few database connections). **Found while setting it up:** `prisma migrate` hung on the pooled URL, because migrations hold a database lock for the whole run and the pooler hands connections around between statements. Migrations now use `DIRECT_URL` (the same database without `-pooler`).
+
+## 8. Database rules the database itself enforces
+
+Prisma's schema language can't describe CHECK constraints or trigram indexes, so the first migration adds them in plain SQL:
+
+- `0 <= reserved <= on_hand` on stock rows, a positive quantity on order lines, a non-negative price. The services check these rules too; the constraints are a safety net if a bug slips through.
+- `pg_trgm` GIN indexes for global search (`ILIKE '%cam%'` on names, SKUs, emails and order numbers).
+
+Tables and columns are mapped to snake_case (`@@map` / `@map`), so the few raw SQL queries read like normal SQL.
+
+## 9. Seed data that is consistent, not just random
+
+The seed script resets the database and generates a believable business from a fixed random seed:
+
+- Stock reservations equal the quantities on confirmed and packed orders.
+- The stock ledger adds up: opening count + shipments = today's on-hand, for every row.
+- Orders progress through the workflow according to their age, with matching status history and audit entries.
+
+**Changed after the first run:** 18 of 25 support tickets came out SLA-breached, which no real team would accept. Older tickets are now mostly resolved, most of them inside their SLA.

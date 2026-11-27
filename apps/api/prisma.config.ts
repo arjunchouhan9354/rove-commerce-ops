@@ -8,7 +8,9 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // `prisma generate` doesn't need a database, so CI can run it without this variable.
-    url: process.env.DATABASE_URL ?? "",
+    // Migrations need a direct connection: Neon's pooled ("-pooler") URL can't hold the lock
+    // Prisma takes while migrating. The app itself uses the pooled DATABASE_URL.
+    // `prisma generate` doesn't need a database, so CI can run it without either variable.
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
   },
 });

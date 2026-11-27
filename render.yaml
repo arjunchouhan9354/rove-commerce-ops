@@ -7,13 +7,16 @@ services:
     plan: free
     region: oregon
     # --include=dev: TypeScript and the Prisma CLI are dev dependencies but are needed to build.
-    buildCommand: npm ci --include=dev && npm run db:generate -w apps/api && npm run build -w apps/api
+    # Migrations run during the build (Render's free plan has no pre-deploy step). They use DIRECT_URL.
+    buildCommand: npm ci --include=dev && npm run db:generate -w apps/api && npm run db:deploy -w apps/api && npm run build -w apps/api
     startCommand: npm run start -w apps/api
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
         sync: false
       - key: CORS_ORIGINS
         sync: false
