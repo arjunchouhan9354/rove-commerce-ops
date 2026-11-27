@@ -68,14 +68,12 @@ const as = (bearer: string) => ({
 });
 
 async function createOrder(items: { variantId: string; quantity: number }[]) {
-  const res = await as(token.manager)
-    .post("/api/v1/orders")
-    .send({
-      customerId: ids.customer,
-      warehouseId: ids.dal,
-      items,
-      shippingCents: 599,
-    });
+  const res = await as(token.manager).post("/api/v1/orders").send({
+    customerId: ids.customer,
+    warehouseId: ids.dal,
+    items,
+    shippingCents: 599,
+  });
   expect(res.status).toBe(201);
   return res.body.data;
 }

@@ -28,6 +28,7 @@ import { formatDateTime, formatRelative } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import {
   ORDER_STATUSES,
+  type MarketplaceOverview,
   type OrderListItem,
   type OrderStatus,
   type Paged,
@@ -41,13 +42,24 @@ export default function OrdersPage() {
   const [status, setStatus] = useState<OrderStatus | "">("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [marketplaceId, setMarketplaceId] = useState("");
   const debouncedSearch = useDebouncedValue(search);
+
+  // The channel filter needs the marketplace list, which only some roles may read.
+  const canSeeMarketplaces = can("marketplaces:read");
+  const marketplaces = useQuery({
+    queryKey: ["marketplaces"],
+    queryFn: () => api<{ data: MarketplaceOverview[] }>("/api/v1/marketplaces"),
+    select: (r) => r.data,
+    enabled: canSeeMarketplaces,
+  });
 
   const filters = {
     page,
     pageSize: 25,
     search: debouncedSearch,
     status,
+    marketplaceId,
     from,
     to,
   };
@@ -90,6 +102,21 @@ export default function OrdersPage() {
             onChange={(e) => filter(setSearch)(e.target.value)}
           />
         </div>
+        {canSeeMarketplaces && (
+          <NativeSelect
+            aria-label="Filter by channel"
+            value={marketplaceId}
+            onChange={(e) => filter(setMarketplaceId)(e.target.value)}
+          >
+            <option value="">All channels</option>
+            <option value="manual">Manual orders</option>
+            {marketplaces.data?.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
         <NativeSelect
           aria-label="Filter by status"
           value={status}

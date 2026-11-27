@@ -1,8 +1,12 @@
 import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
+import { createBullmqQueue } from "./jobs/bullmqQueue.js";
+import { createInlineQueue } from "./jobs/inlineQueue.js";
 import { createLogger } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
 import { createLocalStorage, createS3Storage } from "./lib/storage.js";
+import { createMockAdapters } from "./modules/marketplaces/adapters/mockAdapter.js";
+import { createMarketplaceJobs } from "./modules/marketplaces/marketplace.jobs.js";
 
 const env = loadEnv();
 const logger = createLogger(env);
@@ -13,11 +17,33 @@ const local =
 const storage = local ?? createS3Storage(env);
 logger.info(`File storage: ${env.STORAGE_DRIVER}`);
 
+// Background jobs: BullMQ on Redis when REDIS_URL is set, otherwise an in-process queue.
+const bullmq = env.REDIS_URL ? createBullmqQueue(env.REDIS_URL, logger) : null;
+const inline = bullmq ? null : createInlineQueue(logger);
+const queue = bullmq ?? inline!;
+const handlers = createMarketplaceJobs({
+  prisma,
+  adapters: createMockAdapters(),
+  queue,
+  logger,
+});
+if (env.RUN_WORKER) {
+  if (bullmq) await bullmq.startWorker(handlers);
+  else {
+    inline!.setHandlers(handlers);
+    inline!.startTimers();
+  }
+}
+logger.info(
+  `Jobs: ${bullmq ? "BullMQ (Redis)" : "in-process queue (no REDIS_URL)"}, worker ${env.RUN_WORKER ? "on" : "off"}`
+);
+
 const app = createApp({
   env,
   logger,
   prisma,
   storage,
+  queue,
   localPublicDir: local?.publicDir,
 });
 const server = app.listen(env.PORT, () => {
@@ -25,13 +51,15 @@ const server = app.listen(env.PORT, () => {
 });
 
 /**
- * Graceful shutdown: when the platform stops us (deploy, restart), finish the requests in progress,
- * close the database pool, then exit. If that takes over 10 seconds, exit anyway.
+ * Graceful shutdown: when the platform stops us (deploy, restart), stop taking new requests,
+ * let the current requests and jobs finish, close the queue and the database pool, then exit.
+ * If that takes over 10 seconds, exit anyway.
  */
 function shutdown(signal: string) {
   logger.info(`${signal} received, shutting down`);
   setTimeout(() => process.exit(1), 10_000).unref();
   server.close(async () => {
+    await queue.close();
     await prisma.$disconnect();
     process.exit(0);
   });

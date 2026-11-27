@@ -306,3 +306,56 @@ export interface Marketplace {
   code: string;
   name: string;
 }
+
+export type SyncStatus = "PENDING" | "SYNCING" | "SYNCED" | "FAILED";
+export const SYNC_STATUSES: SyncStatus[] = [
+  "PENDING",
+  "SYNCING",
+  "SYNCED",
+  "FAILED",
+];
+
+export interface MarketplaceOverview {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  listings: Record<SyncStatus, number>;
+  lastSyncedAt: string | null;
+}
+
+export interface Listing {
+  id: string;
+  externalId: string | null;
+  priceOverrideCents: number | null;
+  stockBuffer: number;
+  stockOverride: number | null;
+  isActive: boolean;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  updatedAt: string;
+  marketplace: { id: string; code: string; name: string };
+  variant: {
+    id: string;
+    sku: string;
+    name: string;
+    priceCents: number;
+    product: { id: string; name: string };
+  };
+  effectivePriceCents: number;
+  effectiveQuantity: number;
+}
+
+export interface SyncRun {
+  id: string;
+  type: "LISTING_SYNC" | "ORDER_IMPORT";
+  status: "RUNNING" | "SUCCEEDED" | "FAILED";
+  itemsTotal: number;
+  itemsSucceeded: number;
+  itemsFailed: number;
+  error: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  marketplace: { name: string };
+}

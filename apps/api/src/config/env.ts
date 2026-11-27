@@ -44,10 +44,27 @@ const envSchema = z.object({
   S3_PRIVATE_BUCKET: z.string().default("rove-attachments"),
   /** Base URL for public files. Default: <S3_ENDPOINT>/<S3_PUBLIC_BUCKET> */
   S3_PUBLIC_BASE_URL: z.url().optional(),
+
+  // Background jobs. With REDIS_URL they run on BullMQ (Redis): they survive restarts and can
+  // run on several machines. Without it (local development) a small in-process queue runs them.
+  REDIS_URL: z.url().optional(),
+  /** Run the job worker inside this API process (the free hosting plan has one process). */
+  RUN_WORKER: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
 });
 
-// With s3 storage, its connection settings become required.
 const envWithStorageCheck = envSchema.superRefine((env, ctx) => {
+  // Production must not run jobs in memory: they would be lost on every restart.
+  if (env.NODE_ENV === "production" && !env.REDIS_URL) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["REDIS_URL"],
+      message: "is required in production (background jobs need Redis)",
+    });
+  }
+  // With s3 storage, its connection settings become required.
   if (env.STORAGE_DRIVER !== "s3") return;
   for (const key of [
     "S3_ENDPOINT",

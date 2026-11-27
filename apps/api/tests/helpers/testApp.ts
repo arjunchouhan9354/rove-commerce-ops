@@ -3,6 +3,9 @@ import path from "node:path";
 import request from "supertest";
 import type { Express } from "express";
 import { createLocalStorage } from "../../src/lib/storage.js";
+import { createInlineQueue } from "../../src/jobs/inlineQueue.js";
+import { createMarketplaceJobs } from "../../src/modules/marketplaces/marketplace.jobs.js";
+import { createTestAdapters } from "./testAdapters.js";
 import { createApp } from "../../src/app.js";
 import type { AppEnv } from "../../src/config/env.js";
 import type { Role } from "../../src/generated/prisma/client.js";
@@ -42,12 +45,30 @@ export const testStorage = createLocalStorage(
   path.join(tmpdir(), `rove-test-uploads-${process.pid}`)
 );
 
+const silentLogger = createLogger({ NODE_ENV: "test", LOG_LEVEL: "silent" });
+
+/** Jobs queue up in memory; a test runs them (retries included) with `await runJobs()`. */
+export const testQueue = createInlineQueue(silentLogger);
+export const runJobs = () => testQueue.runPending();
+
+/** Scripted marketplaces: tests decide exactly when they fail (see testAdapters.ts). */
+export const testAdapters = createTestAdapters();
+
 export function buildTestApp(overrides: Partial<AppEnv> = {}): Express {
+  testQueue.setHandlers(
+    createMarketplaceJobs({
+      prisma: testPrisma(),
+      adapters: testAdapters,
+      queue: testQueue,
+      logger: silentLogger,
+    })
+  );
   return createApp({
     env: { ...TEST_ENV, ...overrides },
-    logger: createLogger({ NODE_ENV: "test", LOG_LEVEL: "silent" }),
+    logger: silentLogger,
     prisma: testPrisma(),
     storage: testStorage,
+    queue: testQueue,
     localPublicDir: testStorage.publicDir,
   });
 }

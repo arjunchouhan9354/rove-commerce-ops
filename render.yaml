@@ -23,3 +23,16 @@ services:
       # Render creates a random value once and keeps it.
       - key: JWT_ACCESS_SECRET
         generateValue: true
+      # Background jobs: the Key Value (Redis) instance's internal URL.
+      - key: REDIS_URL
+        sync: false
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
