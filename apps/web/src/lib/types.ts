@@ -210,3 +210,99 @@ export interface StockMovement {
   actorName: string;
   createdAt: string;
 }
+
+export type OrderStatus =
+  "PENDING" | "CONFIRMED" | "PACKED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+export const ORDER_STATUSES: OrderStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "PACKED",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED",
+];
+
+export interface OrderListItem {
+  id: string;
+  orderNumber: string;
+  externalOrderId: string | null;
+  status: OrderStatus;
+  totalCents: number;
+  currency: string;
+  placedAt: string;
+  customer: { id: string; name: string };
+  marketplace: { code: string; name: string } | null;
+  warehouse: { code: string };
+  itemCount: number;
+}
+
+export interface OrderItem {
+  id: string;
+  variantId: string;
+  productId: string;
+  sku: string;
+  name: string;
+  quantity: number;
+  unitPriceCents: number;
+  lineTotalCents: number;
+}
+
+export interface OrderHistoryEntry {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  note: string | null;
+  actorName: string;
+  createdAt: string;
+}
+
+export interface OrderDetail {
+  id: string;
+  orderNumber: string;
+  externalOrderId: string | null;
+  status: OrderStatus;
+  version: number;
+  subtotalCents: number;
+  shippingCents: number;
+  totalCents: number;
+  currency: string;
+  trackingNumber: string | null;
+  cancelReason: string | null;
+  placedAt: string;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    city: string | null;
+  };
+  marketplace: { id: string; code: string; name: string } | null;
+  warehouse: { id: string; code: string; name: string };
+  items: OrderItem[];
+  statusHistory: OrderHistoryEntry[];
+  nextActions: OrderStatus[];
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  city: string | null;
+  orderCount: number;
+}
+
+export interface VariantSearchResult {
+  id: string;
+  sku: string;
+  name: string;
+  priceCents: number;
+  available: number;
+  product: { id: string; name: string; status: ProductStatus };
+}
+
+export interface Marketplace {
+  id: string;
+  code: string;
+  name: string;
+}

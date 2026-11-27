@@ -129,13 +129,12 @@ describe("race safety (the reason every change is one conditional UPDATE)", () =
 
   it("concurrent removals can't take stock below zero", async () => {
     await adjust(5);
-    const results = await Promise.allSettled(
+    const responses = await Promise.all(
       Array.from({ length: 8 }, () => adjust(-1, dal, "DAMAGED"))
     );
-    const ok = results.filter(
-      (r) => r.status === "fulfilled" && r.value.status === 200
-    );
-    expect(ok).toHaveLength(5);
+    // Every request gets a clean answer: 5 succeed, 3 are told "not enough stock". No 500s.
+    const statuses = responses.map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 409, 409, 409]);
     expect((await level(dal))?.onHand).toBe(0);
   });
 });

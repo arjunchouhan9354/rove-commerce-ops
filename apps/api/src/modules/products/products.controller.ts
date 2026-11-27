@@ -6,6 +6,7 @@ import {
   mediaParams,
   productIdParams,
   reorderMediaBody,
+  searchVariantsQuery,
   updateProductBody,
   updateVariantBody,
   variantBody,
@@ -18,6 +19,15 @@ export function createProductsController(service: ProductsService) {
     list: handle({ query: listProductsQuery }, async ({ query }, _req, res) => {
       res.json(await service.list(query));
     }),
+
+    searchVariants: handle(
+      { query: searchVariantsQuery },
+      async ({ query }, _req, res) => {
+        res.json({
+          data: await service.searchVariants(query.q, query.activeOnly),
+        });
+      }
+    ),
 
     get: handle({ params: productIdParams }, async ({ params }, _req, res) => {
       res.json({ data: await service.get(params.id) });

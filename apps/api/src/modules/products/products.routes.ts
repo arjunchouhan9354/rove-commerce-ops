@@ -22,6 +22,8 @@ export function productsRoutes({
 
   router.get("/", read, controller.list);
   router.post("/", write, controller.create);
+  // Before "/:id", otherwise Express would treat "variants" as a product id.
+  router.get("/variants/search", read, controller.searchVariants);
   router.get("/:id", read, controller.get);
   router.patch("/:id", write, controller.update);
 

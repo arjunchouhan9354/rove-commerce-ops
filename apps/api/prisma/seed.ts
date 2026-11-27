@@ -463,6 +463,8 @@ async function seed(prisma: ReturnType<typeof createPrisma>) {
   await insertInChunks(orders, (chunk) =>
     prisma.order.createMany({ data: chunk })
   );
+  // New orders created in the app continue after the seeded numbers (RO-100301, ...).
+  await prisma.$executeRaw`SELECT setval('order_number_seq', ${100000 + orders.length})`;
   await insertInChunks(orderItems, (chunk) =>
     prisma.orderItem.createMany({ data: chunk })
   );

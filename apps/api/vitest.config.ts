@@ -14,7 +14,9 @@ export default defineConfig({
     setupFiles: ["tests/setup/afterEachFile.ts"],
     // Integration tests share one database and empty it between tests, so files run one at a time.
     fileParallelism: false,
-    testTimeout: 20_000,
+    // Generous because, locally, every query travels to a cloud database far away; in CI the
+    // database runs next to the tests and the whole suite is fast.
+    testTimeout: 60_000,
     hookTimeout: 60_000,
   },
 });

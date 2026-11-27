@@ -164,6 +164,36 @@ export function createProductsService({
   return {
     get: getProduct,
 
+    /** Variants matching a SKU or product name, with their price and total available stock. */
+    async searchVariants(q: string, activeOnly: boolean) {
+      const variants = await prisma.productVariant.findMany({
+        where: {
+          OR: [
+            { sku: { contains: q, mode: "insensitive" } },
+            { product: { name: { contains: q, mode: "insensitive" } } },
+          ],
+          product: activeOnly ? { status: "ACTIVE" } : undefined,
+        },
+        orderBy: { sku: "asc" },
+        take: 15,
+        include: {
+          product: { select: { id: true, name: true, status: true } },
+          inventoryLevels: { select: { onHand: true, reserved: true } },
+        },
+      });
+      return variants.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        name: v.name,
+        priceCents: v.priceCents,
+        product: v.product,
+        available: v.inventoryLevels.reduce(
+          (sum, l) => sum + l.onHand - l.reserved,
+          0
+        ),
+      }));
+    },
+
     async list(query: ListQuery) {
       const where: Prisma.ProductWhereInput = {
         status: query.status,

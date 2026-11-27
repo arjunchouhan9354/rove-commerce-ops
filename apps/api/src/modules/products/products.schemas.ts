@@ -121,3 +121,12 @@ export const reorderMediaBody = z
 export const productIdParams = z.object({ id: z.uuid() });
 export const variantParams = z.object({ id: z.uuid(), variantId: z.uuid() });
 export const mediaParams = z.object({ id: z.uuid(), mediaId: z.uuid() });
+
+/** Find sellable variants by SKU or product name, e.g. for adding lines to an order. */
+export const searchVariantsQuery = z.object({
+  q: z.string().trim().min(1).max(100),
+  activeOnly: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
+});

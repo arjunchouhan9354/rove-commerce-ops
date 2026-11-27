@@ -2,6 +2,7 @@ import {
   LayoutDashboardIcon,
   MonitorSmartphoneIcon,
   PackageIcon,
+  ShoppingCartIcon,
   UsersIcon,
   WarehouseIcon,
   type LucideIcon,
@@ -30,6 +31,17 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/dashboard",
         icon: LayoutDashboardIcon,
         permission: "dashboard:view",
+      },
+    ],
+  },
+  {
+    title: "Sales",
+    items: [
+      {
+        label: "Orders",
+        href: "/orders",
+        icon: ShoppingCartIcon,
+        permission: "orders:read",
       },
     ],
   },

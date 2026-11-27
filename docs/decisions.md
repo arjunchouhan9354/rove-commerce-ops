@@ -106,3 +106,18 @@ Every change to stock (reserve, release, ship, adjust, transfer) is one SQL stat
 - These functions take a transaction client, so the orders module can reserve stock for every line of an order inside the order's own transaction: all lines or none.
 
 Raw SQL is used where columns are compared with each other (`on_hand - reserved`), which Prisma's query builder can't express; every value is still passed as a parameter, never concatenated into the SQL text.
+
+## 18. Orders: a state machine, one transaction per status change, optimistic locking
+
+- **The workflow is one table** (`orders/workflow.ts`): which statuses can follow which, and which permission each move needs (managers confirm and cancel, the warehouse packs, ships and delivers). The API enforces it, and the order detail response includes `nextActions`, the moves the caller may make right now, so the UI's buttons come from the same rules.
+- **A status change and its stock effect are one transaction.** Confirm reserves every line through the stock engine; if any line is short, the whole thing rolls back and the order stays `PENDING` (tested). Cancel releases the reservation; ship takes the units out of on-hand.
+- **Optimistic locking:** the request carries the `version` the user was looking at, and the update is `WHERE id = ? AND version = ?`. If someone else changed the order first, the answer is `409 ORDER_CHANGED` and the UI reloads the order, instead of one person's change silently overwriting the other's. The same update also locks the order row, so two clicks on the same order are processed one after the other.
+- **No deadlocks between orders:** lines are reserved in variant-id order, so two orders that share products always lock stock rows in the same order.
+- **Prices come from the server.** A manual order sends only variant ids and quantities; unknown fields such as a price are rejected, not ignored.
+- **Order numbers come from a Postgres sequence** (`nextval`), so two orders created at the same moment can't get the same number. Reading `MAX() + 1` in code would race.
+
+**Test timeouts:** locally every query crosses to a cloud database (about 250 ms each), and one full workflow test makes ~60 queries, so the per-test limit is 60 s. In CI the database runs next to the tests.
+
+## 19. Transaction time limits, found by a race test
+
+The concurrent-removals test once returned two 500 errors instead of clean "not enough stock" answers. The stock data was still correct, but the cause was Prisma's default interactive-transaction limits (2 s to get a connection, 5 s for the whole transaction): when 8 requests queue for one stock row, each holding the row lock for a few round trips to the database, the last one in line ran out of time. The limits are now set explicitly (10 s / 20 s) and the test asserts the exact answers: five 200s and three 409s, never a 500. In production the API and database are in the same region, so a queue like this clears in milliseconds.
