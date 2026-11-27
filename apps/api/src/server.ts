@@ -2,12 +2,24 @@ import { createApp } from "./app.js";
 import { loadEnv } from "./config/env.js";
 import { createLogger } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
+import { createLocalStorage, createS3Storage } from "./lib/storage.js";
 
 const env = loadEnv();
 const logger = createLogger(env);
 const prisma = createPrisma(env.DATABASE_URL);
 
-const app = createApp({ env, logger, prisma });
+const local =
+  env.STORAGE_DRIVER === "local" ? createLocalStorage(env.UPLOAD_DIR) : null;
+const storage = local ?? createS3Storage(env);
+logger.info(`File storage: ${env.STORAGE_DRIVER}`);
+
+const app = createApp({
+  env,
+  logger,
+  prisma,
+  storage,
+  localPublicDir: local?.publicDir,
+});
 const server = app.listen(env.PORT, () => {
   logger.info(`API listening on http://localhost:${env.PORT}`);
 });

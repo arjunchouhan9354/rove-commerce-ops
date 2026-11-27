@@ -15,8 +15,8 @@ coverage/
 
 # Uploaded files stay on the server, never in Git. The empty folders are kept.
 apps/api/uploads/**
-!apps/api/uploads/products/
-!apps/api/uploads/attachments/
+!apps/api/uploads/public/
+!apps/api/uploads/private/
 !apps/api/uploads/**/.gitkeep
 
 # Generated Prisma client

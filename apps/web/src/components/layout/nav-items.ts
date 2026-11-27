@@ -1,6 +1,7 @@
 import {
   LayoutDashboardIcon,
   MonitorSmartphoneIcon,
+  PackageIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +29,17 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/dashboard",
         icon: LayoutDashboardIcon,
         permission: "dashboard:view",
+      },
+    ],
+  },
+  {
+    title: "Catalog",
+    items: [
+      {
+        label: "Products",
+        href: "/products",
+        icon: PackageIcon,
+        permission: "products:read",
       },
     ],
   },

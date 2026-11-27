@@ -74,3 +74,22 @@ The refresh cookie is sent only to `/api/v1/auth`, so the Next.js server can't s
 ## 13. UI kit
 
 shadcn/ui components (they're copied into the repo, so they're ours to read and change) on top of Base UI, with Tailwind. Filters and role pickers use a styled native `<select>`: accessible, works on phones, and simpler than a custom dropdown. TanStack Query handles caching, loading and error states, and keeps the previous page visible while the next one loads.
+
+## 14. File storage behind one interface, and file types checked by their bytes
+
+- `FileStorage` has two versions: a local folder (development and tests) and S3 (production: Neon Object Storage, using the standard AWS SDK). `STORAGE_DRIVER` picks one. Tested against the real Neon bucket: upload, public read with long-cache headers, delete.
+- Product images go to a **public** bucket (`rove-products`) so browsers load them directly and cache them forever: every upload gets a new random key, so a URL never changes meaning.
+- Uploads go through the API (`multer`, kept in memory, max 5 MB), so one place checks them. The type is decided from the file's first bytes (PNG/JPEG/WebP "magic numbers"), not from the name or the Content-Type the browser sends, which a client can fake. The permission check runs before the upload is even read.
+
+## 15. Product rules worth knowing
+
+- A product and all its variants are created in one transaction: a duplicate SKU in the middle saves nothing.
+- A variant that has orders can't be deleted (it would break order history); archiving the product is the way out. A product always keeps at least one variant.
+- A base price change marks the variant's marketplace listings `PENDING` for a resync, but only listings without their own price override, because those don't show the base price.
+- Money is integer cents end to end. The web app converts "12.29" to 1229 from the digits, never with `12.29 * 100` (which is 1228.9999999999998).
+
+**Found by a test that failed only sometimes:** variants created in the same transaction share one `created_at`, so "order by created date" returned them in a random order. The list now breaks ties by SKU, and the tests look variants up by SKU instead of by position.
+
+## 16. A lock stuck on a pooled connection
+
+The integration tests run `prisma migrate deploy` on the test database first. Once it ran through Neon's pooler, the migration lock (a Postgres advisory lock) stayed on a pooled server connection that the pooler then kept reusing, so every later migration timed out. The test setup now refuses a pooled URL for migrations and uses `TEST_DIRECT_URL`, the same rule as `DIRECT_URL` for the main database.

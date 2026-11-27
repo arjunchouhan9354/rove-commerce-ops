@@ -89,6 +89,11 @@ function buildUrl(path: string, query?: Query) {
 function send(url: string, { method = "GET", body }: RequestOptions) {
   const headers: Record<string, string> = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  // File uploads: the browser sets the multipart Content-Type (with its boundary) itself.
+  if (body instanceof FormData) {
+    return fetch(url, { method, headers, body });
+  }
   if (body !== undefined) headers["Content-Type"] = "application/json";
   return fetch(url, {
     method,

@@ -78,6 +78,17 @@ async function insertInChunks<T>(
   }
 }
 
+/** Background colour (hex, no #) of the placeholder image for each category. */
+const CATEGORY_COLORS: Record<string, string> = {
+  "front-dash-cams": "1e3a8a",
+  "dual-dash-cams": "312e81",
+  "memory-cards": "065f46",
+  mounts: "7c2d12",
+  "power-cables": "854d0e",
+  accessories: "831843",
+  "car-electronics": "3f3f46",
+};
+
 const SLA_HOURS: Record<TicketPriority, number> = {
   URGENT: 4,
   HIGH: 8,
@@ -201,9 +212,11 @@ async function seed(prisma: ReturnType<typeof createPrisma>) {
       categoryId: categoryIdBySlug.get(categorySlug),
       createdAt,
     });
+    // A coloured placeholder per category with the product code, readable even as a 40px thumbnail.
+    const color = CATEGORY_COLORS[categorySlug] ?? "475569";
     media.push({
       productId,
-      url: `https://placehold.co/600x600/png?text=${encodeURIComponent(name)}`,
+      url: `https://placehold.co/400x400/${color}/ffffff/png?text=${encodeURIComponent(code)}&font=roboto`,
       alt: name,
       sortOrder: 0,
     });

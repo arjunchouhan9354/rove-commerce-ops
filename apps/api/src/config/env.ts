@@ -33,7 +33,36 @@ const envSchema = z.object({
   API_RATE_LIMIT: z.coerce.number().int().positive().default(300),
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(10),
 
+  // File storage: "local" (a folder on this server) or "s3" (Neon Object Storage / any S3-compatible service)
+  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   UPLOAD_DIR: z.string().default("uploads"),
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_PUBLIC_BUCKET: z.string().default("rove-products"),
+  S3_PRIVATE_BUCKET: z.string().default("rove-attachments"),
+  /** Base URL for public files. Default: <S3_ENDPOINT>/<S3_PUBLIC_BUCKET> */
+  S3_PUBLIC_BASE_URL: z.url().optional(),
+});
+
+// With s3 storage, its connection settings become required.
+const envWithStorageCheck = envSchema.superRefine((env, ctx) => {
+  if (env.STORAGE_DRIVER !== "s3") return;
+  for (const key of [
+    "S3_ENDPOINT",
+    "S3_REGION",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+  ] as const) {
+    if (!env[key]) {
+      ctx.addIssue({
+        code: "custom",
+        path: [key],
+        message: "is required when STORAGE_DRIVER=s3",
+      });
+    }
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -51,7 +80,7 @@ export type AppEnv = Pick<
 >;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const result = envSchema.safeParse(source);
+  const result = envWithStorageCheck.safeParse(source);
   if (!result.success) {
     const problems = result.error.issues.map(
       (issue) => `  - ${issue.path.join(".")}: ${issue.message}`

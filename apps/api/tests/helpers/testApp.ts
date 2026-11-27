@@ -1,5 +1,8 @@
+import { tmpdir } from "node:os";
+import path from "node:path";
 import request from "supertest";
 import type { Express } from "express";
+import { createLocalStorage } from "../../src/lib/storage.js";
 import { createApp } from "../../src/app.js";
 import type { AppEnv } from "../../src/config/env.js";
 import type { Role } from "../../src/generated/prisma/client.js";
@@ -34,11 +37,18 @@ export async function disconnectTestPrisma() {
   prisma = null;
 }
 
+/** Uploaded files in tests go to a throwaway folder, served the same way as in local development. */
+export const testStorage = createLocalStorage(
+  path.join(tmpdir(), `rove-test-uploads-${process.pid}`)
+);
+
 export function buildTestApp(overrides: Partial<AppEnv> = {}): Express {
   return createApp({
     env: { ...TEST_ENV, ...overrides },
     logger: createLogger({ NODE_ENV: "test", LOG_LEVEL: "silent" }),
     prisma: testPrisma(),
+    storage: testStorage,
+    localPublicDir: testStorage.publicDir,
   });
 }
 

@@ -5,13 +5,16 @@ import helmet from "helmet";
 import type { Logger } from "pino";
 import type { AppEnv } from "./config/env.js";
 import type { PrismaClient } from "./lib/prisma.js";
+import { LOCAL_PUBLIC_PATH, type FileStorage } from "./lib/storage.js";
 import { createRequireAuth } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createApiRateLimit } from "./middleware/rateLimit.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { categoriesRoutes } from "./modules/categories/categories.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import type { ModuleDeps } from "./modules/moduleDeps.js";
+import { productsRoutes } from "./modules/products/products.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
 
 /** Everything the app needs from outside. Tests pass their own versions. */
@@ -19,10 +22,19 @@ export interface AppDeps {
   env: AppEnv;
   logger: Logger;
   prisma: PrismaClient;
+  storage: FileStorage;
+  /** Set only with local storage: the folder whose public files the API serves itself. */
+  localPublicDir?: string;
 }
 
 /** Builds the Express app. It doesn't listen on a port, so tests can call it directly. */
-export function createApp({ env, logger, prisma }: AppDeps): Express {
+export function createApp({
+  env,
+  logger,
+  prisma,
+  storage,
+  localPublicDir,
+}: AppDeps): Express {
   const app = express();
 
   // We run behind one proxy (Render / Vercel). This makes req.ip the real client IP for rate limiting.
@@ -36,6 +48,19 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
 
+  // Public product images in local development (in production they come straight from the bucket).
+  if (localPublicDir) {
+    app.use(
+      LOCAL_PUBLIC_PATH,
+      express.static(localPublicDir, {
+        index: false,
+        dotfiles: "deny",
+        immutable: true, // a new upload always gets a new file name
+        maxAge: "365d",
+      })
+    );
+  }
+
   app.use("/api", createApiRateLimit(env.API_RATE_LIMIT));
   app.use("/api", healthRoutes(prisma));
 
@@ -43,10 +68,13 @@ export function createApp({ env, logger, prisma }: AppDeps): Express {
   const deps: ModuleDeps = {
     env,
     prisma,
+    storage,
     requireAuth: createRequireAuth(env.JWT_ACCESS_SECRET),
   };
   app.use("/api/v1/auth", authRoutes(deps));
   app.use("/api/v1/users", usersRoutes(deps));
+  app.use("/api/v1/categories", categoriesRoutes(deps));
+  app.use("/api/v1/products", productsRoutes(deps));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
