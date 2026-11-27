@@ -3,6 +3,7 @@ import { loadEnv } from "./config/env.js";
 import { createBullmqQueue } from "./jobs/bullmqQueue.js";
 import { createJobHandlers } from "./jobs/handlers.js";
 import { createInlineQueue } from "./jobs/inlineQueue.js";
+import { createMemoryEventBus, createRedisEventBus } from "./lib/events.js";
 import { createLogger } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
 import { createLocalStorage, createS3Storage } from "./lib/storage.js";
@@ -21,8 +22,14 @@ logger.info(`File storage: ${env.STORAGE_DRIVER}`);
 const bullmq = env.REDIS_URL ? createBullmqQueue(env.REDIS_URL, logger) : null;
 const inline = bullmq ? null : createInlineQueue(logger);
 const queue = bullmq ?? inline!;
+// Live updates: through Redis pub/sub when available, so every API instance hears every event.
+const events = env.REDIS_URL
+  ? createRedisEventBus(env.REDIS_URL, logger)
+  : createMemoryEventBus();
+
 const handlers = createJobHandlers({
   prisma,
+  events,
   adapters: createMockAdapters(),
   queue,
   logger,
@@ -44,6 +51,7 @@ const app = createApp({
   prisma,
   storage,
   queue,
+  events,
   localPublicDir: local?.publicDir,
 });
 const server = app.listen(env.PORT, () => {
@@ -60,6 +68,7 @@ function shutdown(signal: string) {
   setTimeout(() => process.exit(1), 10_000).unref();
   server.close(async () => {
     await queue.close();
+    await events.close();
     await prisma.$disconnect();
     process.exit(0);
   });

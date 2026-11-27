@@ -1,4 +1,6 @@
 import {
+  BellIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   LifeBuoyIcon,
   MonitorSmartphoneIcon,
@@ -74,6 +76,18 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: WarehouseIcon,
         permission: "inventory:read",
       },
+    ],
+  },
+  {
+    title: "Insights",
+    items: [
+      {
+        label: "Activity",
+        href: "/activity",
+        icon: HistoryIcon,
+        permission: "activity:read",
+      },
+      { label: "Notifications", href: "/notifications", icon: BellIcon },
     ],
   },
   {

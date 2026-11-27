@@ -60,14 +60,12 @@ const as = (bearer: string) => ({
 });
 
 async function openTicket(priority = "HIGH") {
-  const res = await as(token.support)
-    .post("/api/v1/support/tickets")
-    .send({
-      customerId: ids.customer,
-      subject: "Camera won't power on",
-      priority,
-      message: "It just stays dark.",
-    });
+  const res = await as(token.support).post("/api/v1/support/tickets").send({
+    customerId: ids.customer,
+    subject: "Camera won't power on",
+    priority,
+    message: "It just stays dark.",
+  });
   expect(res.status).toBe(201);
   return res.body.data;
 }

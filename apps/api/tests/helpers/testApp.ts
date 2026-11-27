@@ -4,6 +4,7 @@ import request from "supertest";
 import type { Express } from "express";
 import { createLocalStorage } from "../../src/lib/storage.js";
 import { createInlineQueue } from "../../src/jobs/inlineQueue.js";
+import { createMemoryEventBus } from "../../src/lib/events.js";
 import { createJobHandlers } from "../../src/jobs/handlers.js";
 import { createTestAdapters } from "./testAdapters.js";
 import { createApp } from "../../src/app.js";
@@ -51,6 +52,9 @@ const silentLogger = createLogger({ NODE_ENV: "test", LOG_LEVEL: "silent" });
 export const testQueue = createInlineQueue(silentLogger);
 export const runJobs = () => testQueue.runPending();
 
+/** Live events stay in memory; tests can subscribe to check what was announced. */
+export const testEvents = createMemoryEventBus();
+
 /** Scripted marketplaces: tests decide exactly when they fail (see testAdapters.ts). */
 export const testAdapters = createTestAdapters();
 
@@ -61,6 +65,7 @@ export function buildTestApp(overrides: Partial<AppEnv> = {}): Express {
       adapters: testAdapters,
       queue: testQueue,
       logger: silentLogger,
+      events: testEvents,
     })
   );
   return createApp({
@@ -69,6 +74,7 @@ export function buildTestApp(overrides: Partial<AppEnv> = {}): Express {
     prisma: testPrisma(),
     storage: testStorage,
     queue: testQueue,
+    events: testEvents,
     localPublicDir: testStorage.publicDir,
   });
 }

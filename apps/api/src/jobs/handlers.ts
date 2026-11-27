@@ -1,4 +1,5 @@
 import type { Logger } from "pino";
+import type { EventBus } from "../lib/events.js";
 import type { PrismaClient } from "../lib/prisma.js";
 import type { Adapters } from "../modules/marketplaces/adapters/mockAdapter.js";
 import { createMarketplaceJobs } from "../modules/marketplaces/marketplace.jobs.js";
@@ -11,6 +12,7 @@ export function createJobHandlers(deps: {
   adapters: Adapters;
   queue: JobQueue;
   logger: Logger;
+  events: EventBus;
 }): JobHandlers {
   return {
     ...createMarketplaceJobs(deps),

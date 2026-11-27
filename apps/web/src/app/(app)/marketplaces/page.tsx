@@ -47,6 +47,7 @@ import {
   type SyncRun,
   type SyncStatus,
 } from "@/lib/types";
+import { useLiveStatus } from "@/lib/live-events";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 const BUSY_REFRESH_MS = 3_000;
@@ -65,6 +66,8 @@ function MarketplacesView() {
   const canManage = can("marketplaces:manage");
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
+  // Live updates refresh this page as syncs finish; polling is only a fallback when they're down.
+  const isLive = useLiveStatus() === "live";
 
   const [page, setPage] = useState(1);
   const [marketplaceId, setMarketplaceId] = useState("");
@@ -96,7 +99,7 @@ function MarketplacesView() {
     refetchInterval: (query) =>
       query.state.data?.data.some(
         (l) => l.syncStatus === "PENDING" || l.syncStatus === "SYNCING"
-      )
+      ) && !isLive
         ? BUSY_REFRESH_MS
         : false,
   });
@@ -105,7 +108,7 @@ function MarketplacesView() {
     queryFn: () => api<{ data: SyncRun[] }>("/api/v1/marketplaces/runs"),
     select: (r) => r.data,
     refetchInterval: (query) =>
-      query.state.data?.data.some((run) => run.status === "RUNNING")
+      query.state.data?.data.some((run) => run.status === "RUNNING") && !isLive
         ? BUSY_REFRESH_MS
         : false,
   });

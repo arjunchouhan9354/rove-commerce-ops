@@ -3,6 +3,7 @@ import type { AppEnv } from "../config/env.js";
 import type { PrismaClient } from "../lib/prisma.js";
 import type { FileStorage } from "../lib/storage.js";
 import type { JobQueue } from "../jobs/queue.js";
+import type { EventBus } from "../lib/events.js";
 
 /** What every module's routes receive from app.ts. */
 export interface ModuleDeps {
@@ -10,5 +11,6 @@ export interface ModuleDeps {
   prisma: PrismaClient;
   storage: FileStorage;
   queue: JobQueue;
+  events: EventBus;
   requireAuth: RequestHandler;
 }

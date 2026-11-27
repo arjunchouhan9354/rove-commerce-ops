@@ -8,10 +8,11 @@ import { createMarketplacesService } from "./marketplaces.service.js";
 export function marketplacesRoutes({
   prisma,
   queue,
+  events,
   requireAuth,
 }: ModuleDeps): Router {
   const controller = createMarketplacesController(
-    createMarketplacesService({ prisma, queue })
+    createMarketplacesService({ prisma, queue, events })
   );
   const read = requirePermission("marketplaces:read");
   const manage = requirePermission("marketplaces:manage");

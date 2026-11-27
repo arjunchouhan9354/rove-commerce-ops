@@ -12,6 +12,7 @@ export function supportRoutes({
   prisma,
   storage,
   env,
+  events,
   requireAuth,
 }: ModuleDeps): Router {
   const controller = createSupportController(
@@ -19,6 +20,7 @@ export function supportRoutes({
       prisma,
       storage,
       signingSecret: env.JWT_ACCESS_SECRET,
+      events,
     })
   );
   const read = requirePermission("support:read");

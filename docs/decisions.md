@@ -145,3 +145,19 @@ The concurrent-removals test once returned two 500 errors instead of clean "not 
 - If a user kept typing while a slow message (with files) was still sending, the earlier send's success handler cleared the box and wiped the new text. The reply box is now locked while sending, and the success message describes what was actually sent.
 - Opening the download with `window.open` after waiting for the link is often blocked as a pop-up. The page now points the current tab at the link; because the file is an attachment, the browser downloads it and stays on the page.
 - React's purity lint rule flagged `Date.now()` during render in the SLA countdown. A `useNow()` hook now ticks every minute, which also keeps the countdown current.
+
+## 22. Live updates with Server-Sent Events
+
+- **Why SSE, not WebSockets:** updates only flow server → browser. SSE is plain HTTP, so it goes through the same auth, proxy (the Next.js `/api` rewrite) and rate limits as everything else, and a dropped connection is just a new request.
+- **Events carry no data**, only a type and an id (`{type: "order.updated", orderId}`). The browser marks the matching cached queries stale and TanStack Query refetches what's on screen through the normal API. So permissions still apply, the stream can't leak anything, and an event can never carry stale data.
+- **Published after the commit**, never inside the transaction: a change that fails or rolls back announces nothing (tested).
+- **Event bus behind one interface:** in memory for one process; Redis pub/sub when `REDIS_URL` is set, so with several API instances a change made on one reaches browsers connected to any of them.
+- **The browser reads the stream with `fetch`**, not `EventSource`, because `EventSource` can't send the `Authorization` header and a token in the URL would end up in server and proxy logs. If the connection drops it reconnects with growing waits (1 s, 2 s, 4 s… up to 30 s), and after reconnecting refetches everything, since events may have been missed. A 25-second heartbeat keeps proxies from closing an idle stream. The header shows Live / Connecting / Offline.
+- **Tested end to end:** in the browser, stock received by another user through the API appeared on an open page in about 3 seconds without a reload, through the Next.js proxy. An integration test opens a real stream over HTTP and checks the event arrives.
+- The marketplaces page used to poll every 3 s while syncs ran; it now only polls as a fallback when live updates are down.
+
+## 23. Notifications and the activity feed
+
+- Notifications are per user; every query filters on the caller's id, so marking someone else's notification returns 404 (tested). The bell shows the unread count and the latest eight; live events keep it current without polling.
+- The activity feed is the audit log as a timeline (admins and managers), with entries linking to the order, product, stock page or ticket they describe.
+- Both use cursor paging ("load more"): they only grow, and new rows arriving while you read don't shift the pages the way `OFFSET` would.

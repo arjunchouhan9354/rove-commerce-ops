@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import { writeAudit } from "../../lib/audit.js";
+import type { EventBus } from "../../lib/events.js";
 import { notifyRoles } from "../../lib/notifications.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
@@ -24,6 +25,7 @@ interface Deps {
   adapters: Adapters;
   queue: JobQueue;
   logger: Logger;
+  events: EventBus;
 }
 
 /** Total available units of a variant across all warehouses. */
@@ -40,6 +42,7 @@ export function createMarketplaceJobs({
   adapters,
   queue,
   logger,
+  events,
 }: Deps): Pick<
   JobHandlers,
   "listing-sync" | "order-import" | "sweep-pending-listings"
@@ -111,6 +114,7 @@ export function createMarketplaceJobs({
         },
       });
       await countRunResult(data.syncRunId, true);
+      events.publish({ type: "listings.updated" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const permanent = error instanceof PermanentMarketplaceError;
@@ -125,6 +129,7 @@ export function createMarketplaceJobs({
             lastError: `${message} (attempt ${attempt} of ${maxAttempts})`,
           },
         });
+        events.publish({ type: "listings.updated" });
         throw error;
       }
 
@@ -139,6 +144,8 @@ export function createMarketplaceJobs({
         body: message,
         link: `/marketplaces?status=FAILED`,
       });
+      events.publish({ type: "listings.updated" });
+      events.publish({ type: "notifications.changed" });
       throw new PermanentJobError(message);
     }
   }
@@ -199,7 +206,7 @@ export function createMarketplaceJobs({
       0
     );
     try {
-      await prisma.$transaction(async (tx) => {
+      const orderId = await prisma.$transaction(async (tx) => {
         const customer = await tx.customer.upsert({
           where: { email: order.customer.email },
           create: {
@@ -239,7 +246,10 @@ export function createMarketplaceJobs({
           entityId: created.id,
           summary: `Imported order ${created.orderNumber} from ${marketplace.name}`,
         });
+        return created.id;
       });
+      events.publish({ type: "order.updated", orderId });
+      events.publish({ type: "dashboard.refresh" });
       return true;
     } catch (error) {
       // Two imports racing for the same order: the UNIQUE (marketplace, external id) index lets

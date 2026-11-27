@@ -8,6 +8,7 @@ import type {
   TicketStatus,
 } from "../../generated/prisma/client.js";
 import { writeAudit } from "../../lib/audit.js";
+import type { EventBus } from "../../lib/events.js";
 import { detectAttachmentType } from "../../lib/fileType.js";
 import type { AccessTokenClaims } from "../../lib/jwt.js";
 import { pageArgs, pageMeta } from "../../lib/pagination.js";
@@ -45,11 +46,19 @@ export function createSupportService({
   prisma,
   storage,
   signingSecret,
+  events,
 }: {
   prisma: PrismaClient;
   storage: FileStorage;
   signingSecret: string;
+  events: EventBus;
 }) {
+  /** After a commit: this ticket (and maybe someone's notifications) changed. */
+  function announce(ticketId: string) {
+    events.publish({ type: "ticket.updated", ticketId });
+    events.publish({ type: "notifications.changed" });
+  }
+
   async function requireTicket(id: string) {
     const ticket = await prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw notFound("Ticket");
@@ -229,6 +238,7 @@ export function createSupportService({
         });
         return created;
       });
+      announce(ticket.id);
       return getTicket(ticket.id);
     },
 
@@ -319,6 +329,7 @@ export function createSupportService({
           });
         }
       });
+      announce(id);
       return getTicket(id);
     },
 
@@ -409,6 +420,7 @@ export function createSupportService({
         );
         throw error;
       }
+      announce(ticketId);
       return getTicket(ticketId);
     },
 

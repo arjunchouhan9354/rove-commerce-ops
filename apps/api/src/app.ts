@@ -7,17 +7,20 @@ import type { AppEnv } from "./config/env.js";
 import type { PrismaClient } from "./lib/prisma.js";
 import { LOCAL_PUBLIC_PATH, type FileStorage } from "./lib/storage.js";
 import type { JobQueue } from "./jobs/queue.js";
+import type { EventBus } from "./lib/events.js";
 import { createRequireAuth } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createApiRateLimit } from "./middleware/rateLimit.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { categoriesRoutes } from "./modules/categories/categories.routes.js";
+import { eventsRoutes } from "./modules/events/events.routes.js";
 import { customersRoutes } from "./modules/customers/customers.routes.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { inventoryRoutes } from "./modules/inventory/inventory.routes.js";
 import { marketplacesRoutes } from "./modules/marketplaces/marketplaces.routes.js";
 import type { ModuleDeps } from "./modules/moduleDeps.js";
+import { notificationsRoutes } from "./modules/notifications/notifications.routes.js";
 import { ordersRoutes } from "./modules/orders/orders.routes.js";
 import { productsRoutes } from "./modules/products/products.routes.js";
 import { supportRoutes } from "./modules/support/support.routes.js";
@@ -30,6 +33,7 @@ export interface AppDeps {
   prisma: PrismaClient;
   storage: FileStorage;
   queue: JobQueue;
+  events: EventBus;
   /** Set only with local storage: the folder whose public files the API serves itself. */
   localPublicDir?: string;
 }
@@ -41,6 +45,7 @@ export function createApp({
   prisma,
   storage,
   queue,
+  events,
   localPublicDir,
 }: AppDeps): Express {
   const app = express();
@@ -78,6 +83,7 @@ export function createApp({
     prisma,
     storage,
     queue,
+    events,
     requireAuth: createRequireAuth(env.JWT_ACCESS_SECRET),
   };
   app.use("/api/v1/auth", authRoutes(deps));
@@ -89,6 +95,8 @@ export function createApp({
   app.use("/api/v1/customers", customersRoutes(deps));
   app.use("/api/v1/marketplaces", marketplacesRoutes(deps));
   app.use("/api/v1/support", supportRoutes(deps));
+  app.use("/api/v1/events", eventsRoutes(deps));
+  app.use("/api/v1", notificationsRoutes(deps));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

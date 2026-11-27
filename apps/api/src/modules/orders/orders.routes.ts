@@ -5,8 +5,14 @@ import { createOrdersController } from "./orders.controller.js";
 import { createOrdersService } from "./orders.service.js";
 
 /** Mounted at /api/v1/orders */
-export function ordersRoutes({ prisma, requireAuth }: ModuleDeps): Router {
-  const controller = createOrdersController(createOrdersService({ prisma }));
+export function ordersRoutes({
+  prisma,
+  events,
+  requireAuth,
+}: ModuleDeps): Router {
+  const controller = createOrdersController(
+    createOrdersService({ prisma, events })
+  );
   const router = Router();
 
   router.use(requireAuth);

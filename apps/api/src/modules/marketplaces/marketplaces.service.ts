@@ -7,6 +7,7 @@ import { pageArgs, pageMeta } from "../../lib/pagination.js";
 import type { PrismaClient } from "../../lib/prisma.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
 import type { JobQueue } from "../../jobs/queue.js";
+import type { EventBus } from "../../lib/events.js";
 import type {
   createListingBody,
   listListingsQuery,
@@ -18,17 +19,22 @@ import { effectivePriceCents, effectiveQuantity } from "./pricing.js";
 export function createMarketplacesService({
   prisma,
   queue,
+  events,
 }: {
   prisma: PrismaClient;
   queue: JobQueue;
+  events: EventBus;
 }) {
   /** Queue a listing's sync. The jobId stops the same listing being queued twice at once. */
-  const queueSync = (listingId: string, syncRunId?: string) =>
-    queue.add(
+  // It also tells open browsers the listings changed (the status is now "waiting").
+  const queueSync = async (listingId: string, syncRunId?: string) => {
+    await queue.add(
       "listing-sync",
       { listingId, syncRunId },
       { jobId: `listing-${listingId}` }
     );
+    events.publish({ type: "listings.updated" });
+  };
 
   async function requireListing(id: string) {
     const listing = await prisma.listing.findUnique({

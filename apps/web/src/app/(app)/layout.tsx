@@ -3,10 +3,13 @@
 import { Loader2Icon, MenuIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LiveIndicator } from "@/components/layout/live-indicator";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { Sidebar } from "@/components/layout/sidebar";
 import { UserMenu } from "@/components/layout/user-menu";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
+import { LiveEventsProvider } from "@/lib/live-events";
 
 /**
  * Wraps every logged-in page: sidebar + header.
@@ -35,51 +38,56 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   }
 
   return (
-    <div className="flex min-h-screen">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:block">
-        <Sidebar />
-      </aside>
+    // Live updates run for as long as the user is logged in.
+    <LiveEventsProvider>
+      <div className="flex min-h-screen">
+        {/* Desktop sidebar */}
+        <aside className="hidden w-60 shrink-0 border-r bg-sidebar md:block">
+          <Sidebar />
+        </aside>
 
-      {/* Mobile sidebar (drawer) */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            className="absolute inset-0 bg-black/40"
-            aria-label="Close menu"
-            onClick={() => setMobileNavOpen(false)}
-          />
-          <aside className="relative h-full w-64 border-r bg-sidebar">
+        {/* Mobile sidebar (drawer) */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-40 md:hidden">
+            <button
+              className="absolute inset-0 bg-black/40"
+              aria-label="Close menu"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <aside className="relative h-full w-64 border-r bg-sidebar">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="absolute top-2 right-2"
+                aria-label="Close menu"
+                onClick={() => setMobileNavOpen(false)}
+              >
+                <XIcon />
+              </Button>
+              <Sidebar onNavigate={() => setMobileNavOpen(false)} />
+            </aside>
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
             <Button
               variant="ghost"
               size="icon-sm"
-              className="absolute top-2 right-2"
-              aria-label="Close menu"
-              onClick={() => setMobileNavOpen(false)}
+              className="md:hidden"
+              aria-label="Open menu"
+              onClick={() => setMobileNavOpen(true)}
             >
-              <XIcon />
+              <MenuIcon />
             </Button>
-            <Sidebar onNavigate={() => setMobileNavOpen(false)} />
-          </aside>
+            <div className="flex-1" />
+            <LiveIndicator />
+            <NotificationBell />
+            <UserMenu />
+          </header>
+          <main className="flex-1 p-4 md:p-6">{children}</main>
         </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="md:hidden"
-            aria-label="Open menu"
-            onClick={() => setMobileNavOpen(true)}
-          >
-            <MenuIcon />
-          </Button>
-          <div className="flex-1" />
-          <UserMenu />
-        </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
-    </div>
+    </LiveEventsProvider>
   );
 }

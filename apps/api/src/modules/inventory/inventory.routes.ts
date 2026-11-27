@@ -5,9 +5,13 @@ import { createInventoryController } from "./inventory.controller.js";
 import { createInventoryService } from "./inventory.service.js";
 
 /** Mounted at /api/v1/inventory */
-export function inventoryRoutes({ prisma, requireAuth }: ModuleDeps): Router {
+export function inventoryRoutes({
+  prisma,
+  events,
+  requireAuth,
+}: ModuleDeps): Router {
   const controller = createInventoryController(
-    createInventoryService({ prisma })
+    createInventoryService({ prisma, events })
   );
   const read = requirePermission("inventory:read");
   const write = requirePermission("inventory:write");

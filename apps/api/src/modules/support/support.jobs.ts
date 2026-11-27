@@ -1,4 +1,5 @@
 import type { PrismaClient } from "../../lib/prisma.js";
+import type { EventBus } from "../../lib/events.js";
 import { notifyRoles } from "../../lib/notifications.js";
 import type { JobHandlers } from "../../jobs/queue.js";
 import { OPEN_STATUSES } from "./sla.js";
@@ -9,8 +10,10 @@ import { OPEN_STATUSES } from "./sla.js";
  */
 export function createSupportJobs({
   prisma,
+  events,
 }: {
   prisma: PrismaClient;
+  events: EventBus;
 }): Pick<JobHandlers, "sla-check"> {
   return {
     async "sla-check"() {
@@ -45,6 +48,8 @@ export function createSupportJobs({
             data: { userId: ticket.assigneeId, ...message },
           });
         }
+        events.publish({ type: "ticket.updated", ticketId: ticket.id });
+        events.publish({ type: "notifications.changed" });
       }
     },
   };

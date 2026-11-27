@@ -18,6 +18,11 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+/** The Authorization header, for the rare request that can't go through api() (the live stream). */
+export function authHeaders(): Record<string, string> {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
 /** An error response from the API: { error: { code, message, details } }. */
 export class ApiError extends Error {
   constructor(

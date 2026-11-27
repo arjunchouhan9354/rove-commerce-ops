@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { notFound } from "../../errors/AppError.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { writeAudit } from "../../lib/audit.js";
+import type { EventBus } from "../../lib/events.js";
 import type { AccessTokenClaims } from "../../lib/jwt.js";
 import { pageMeta } from "../../lib/pagination.js";
 import type { PrismaClient } from "../../lib/prisma.js";
@@ -18,7 +19,20 @@ import { adjustStock, transferStock } from "./stock.js";
 const likePattern = (text: string) =>
   `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
+export function createInventoryService({
+  prisma,
+  events,
+}: {
+  prisma: PrismaClient;
+  events: EventBus;
+}) {
+  /** After a commit: stock, the dashboard and maybe low-stock alerts changed. */
+  function announce(variantId: string) {
+    events.publish({ type: "inventory.updated", variantId });
+    events.publish({ type: "dashboard.refresh" });
+    events.publish({ type: "notifications.changed" });
+  }
+
   async function requireVariantAndWarehouses(
     variantId: string,
     warehouseIds: string[]
@@ -202,7 +216,7 @@ export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
         [body.warehouseId]
       );
       const reason = body.note ? `${body.reason}: ${body.note}` : body.reason;
-      return prisma.$transaction(async (tx) => {
+      const result = await prisma.$transaction(async (tx) => {
         const after = await adjustStock(tx, {
           variantId: body.variantId,
           warehouseId: body.warehouseId,
@@ -223,6 +237,8 @@ export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
         });
         return after;
       });
+      announce(body.variantId);
+      return result;
     },
 
     async transfer(
@@ -233,7 +249,7 @@ export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
         body.variantId,
         [body.fromWarehouseId, body.toWarehouseId]
       );
-      return prisma.$transaction(async (tx) => {
+      const result = await prisma.$transaction(async (tx) => {
         const result = await transferStock(tx, {
           variantId: body.variantId,
           fromWarehouseId: body.fromWarehouseId,
@@ -251,6 +267,8 @@ export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
         });
         return result;
       });
+      announce(body.variantId);
+      return result;
     },
 
     async setThreshold(
@@ -261,7 +279,7 @@ export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
         body.variantId,
         [body.warehouseId]
       );
-      return prisma.$transaction(async (tx) => {
+      const result = await prisma.$transaction(async (tx) => {
         const level = await tx.inventoryLevel.upsert({
           where: {
             variantId_warehouseId: {
@@ -285,6 +303,8 @@ export function createInventoryService({ prisma }: { prisma: PrismaClient }) {
         });
         return level;
       });
+      announce(body.variantId);
+      return result;
     },
   };
 }

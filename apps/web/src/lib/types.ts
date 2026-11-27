@@ -428,3 +428,36 @@ export interface Agent {
   name: string;
   role: Role;
 }
+
+export type NotificationType =
+  | "LOW_STOCK"
+  | "SLA_BREACH"
+  | "SYNC_FAILED"
+  | "TICKET_ASSIGNED"
+  | "ORDER_UPDATE";
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  link: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPage {
+  data: AppNotification[];
+  unreadCount: number;
+  nextCursor: string | null;
+}
+
+export interface FeedEntry {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  summary: string;
+  actorName: string;
+  createdAt: string;
+}

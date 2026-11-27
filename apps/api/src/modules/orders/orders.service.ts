@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { AppError, forbidden, notFound } from "../../errors/AppError.js";
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { writeAudit, type Db } from "../../lib/audit.js";
+import type { EventBus } from "../../lib/events.js";
 import type { AccessTokenClaims } from "../../lib/jwt.js";
 import { pageArgs, pageMeta } from "../../lib/pagination.js";
 import type { PrismaClient } from "../../lib/prisma.js";
@@ -47,7 +48,20 @@ async function moveStockForLines(
   }
 }
 
-export function createOrdersService({ prisma }: { prisma: PrismaClient }) {
+export function createOrdersService({
+  prisma,
+  events,
+}: {
+  prisma: PrismaClient;
+  events: EventBus;
+}) {
+  /** After a commit: tell open browsers what changed (they refetch through the API). */
+  function announce(orderId: string) {
+    events.publish({ type: "order.updated", orderId });
+    events.publish({ type: "dashboard.refresh" });
+    events.publish({ type: "notifications.changed" }); // stock changes may have raised low-stock alerts
+  }
+
   async function getOrder(id: string, caller: AccessTokenClaims) {
     const order = await prisma.order.findUnique({
       where: { id },
@@ -239,6 +253,7 @@ export function createOrdersService({ prisma }: { prisma: PrismaClient }) {
         });
         return created;
       });
+      announce(order.id);
       return getOrder(order.id, caller);
     },
 
@@ -326,6 +341,7 @@ export function createOrdersService({ prisma }: { prisma: PrismaClient }) {
           after: { status: body.status },
         });
       });
+      announce(orderId);
       return getOrder(orderId, caller);
     },
   };
