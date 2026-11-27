@@ -35,10 +35,12 @@ export function notificationsRoutes({
   requireAuth,
 }: ModuleDeps): Router {
   const router = Router();
-  router.use(requireAuth);
+  // requireAuth goes on each route, NOT router.use(): this router is mounted at /api/v1 itself,
+  // so router.use would run for every unknown /api/v1 path and answer 401 instead of 404.
 
   router.get(
     "/notifications",
+    requireAuth,
     handle({ query: listQuery }, async ({ query }, req, res) => {
       const userId = currentUser(req).userId;
       const where: Prisma.NotificationWhereInput = {
@@ -65,6 +67,7 @@ export function notificationsRoutes({
 
   router.post(
     "/notifications/:id/read",
+    requireAuth,
     handle({ params: idParams }, async ({ params }, req, res) => {
       // The userId in the WHERE means you can only mark your own; anyone else's is "not found".
       const { count } = await prisma.notification.updateMany({
@@ -84,6 +87,7 @@ export function notificationsRoutes({
 
   router.post(
     "/notifications/read-all",
+    requireAuth,
     handle({}, async (_input, req, res) => {
       const { count } = await prisma.notification.updateMany({
         where: { userId: currentUser(req).userId, readAt: null },
@@ -96,6 +100,7 @@ export function notificationsRoutes({
 
   router.get(
     "/activity",
+    requireAuth,
     requirePermission("activity:read"),
     handle({ query: activityQuery }, async ({ query }, _req, res) => {
       const rows = await prisma.auditLog.findMany({

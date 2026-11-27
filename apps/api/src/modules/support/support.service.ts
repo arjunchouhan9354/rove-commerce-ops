@@ -23,6 +23,7 @@ import type {
   messageBody,
   updateTicketBody,
 } from "./support.schemas.js";
+import { containsText } from "../../lib/search.js";
 
 export interface UploadedFile {
   buffer: Buffer;
@@ -146,15 +147,15 @@ export function createSupportService({
         conditions.push({
           OR: [
             ...(Number.isInteger(number) && number > 0 ? [{ number }] : []),
-            { subject: { contains: query.search, mode: "insensitive" } },
+            { subject: containsText(query.search) },
             {
               customer: {
-                name: { contains: query.search, mode: "insensitive" },
+                name: containsText(query.search),
               },
             },
             {
               customer: {
-                email: { contains: query.search, mode: "insensitive" },
+                email: containsText(query.search),
               },
             },
           ],

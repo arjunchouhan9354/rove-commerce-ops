@@ -16,6 +16,7 @@ import type {
   updateVariantBody,
   variantBody,
 } from "./products.schemas.js";
+import { containsText } from "../../lib/search.js";
 
 type ListQuery = z.output<typeof listProductsQuery>;
 
@@ -169,8 +170,8 @@ export function createProductsService({
       const variants = await prisma.productVariant.findMany({
         where: {
           OR: [
-            { sku: { contains: q, mode: "insensitive" } },
-            { product: { name: { contains: q, mode: "insensitive" } } },
+            { sku: containsText(q) },
+            { product: { name: containsText(q) } },
           ],
           product: activeOnly ? { status: "ACTIVE" } : undefined,
         },
@@ -204,12 +205,12 @@ export function createProductsService({
         // Name, brand or any variant's SKU. The trigram indexes make these partial matches fast.
         OR: query.search
           ? [
-              { name: { contains: query.search, mode: "insensitive" } },
-              { brand: { contains: query.search, mode: "insensitive" } },
+              { name: containsText(query.search) },
+              { brand: containsText(query.search) },
               {
                 variants: {
                   some: {
-                    sku: { contains: query.search, mode: "insensitive" },
+                    sku: containsText(query.search),
                   },
                 },
               },

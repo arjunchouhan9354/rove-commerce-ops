@@ -15,6 +15,7 @@ import type {
   updateListingBody,
 } from "./marketplaces.schemas.js";
 import { effectivePriceCents, effectiveQuantity } from "./pricing.js";
+import { containsText } from "../../lib/search.js";
 
 export function createMarketplacesService({
   prisma,
@@ -84,10 +85,10 @@ export function createMarketplacesService({
         variant: query.search
           ? {
               OR: [
-                { sku: { contains: query.search, mode: "insensitive" } },
+                { sku: containsText(query.search) },
                 {
                   product: {
-                    name: { contains: query.search, mode: "insensitive" },
+                    name: containsText(query.search),
                   },
                 },
               ],

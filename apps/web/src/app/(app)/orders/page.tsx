@@ -3,7 +3,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { NativeSelect } from "@/components/native-select";
 import {
   OrderStatusBadge,
@@ -35,10 +36,28 @@ import {
 } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
+// useSearchParams() needs a Suspense boundary.
 export default function OrdersPage() {
+  return (
+    <Suspense>
+      <OrdersFromUrl />
+    </Suspense>
+  );
+}
+
+/**
+ * ?search= pre-fills the search box (the header search links here for a customer's orders).
+ * The key restarts the list when that link is followed while already on this page.
+ */
+function OrdersFromUrl() {
+  const initialSearch = useSearchParams().get("search") ?? "";
+  return <OrdersList key={initialSearch} initialSearch={initialSearch} />;
+}
+
+function OrdersList({ initialSearch }: { initialSearch: string }) {
   const { can } = useAuth();
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState<OrderStatus | "">("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");

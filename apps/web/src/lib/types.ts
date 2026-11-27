@@ -461,3 +461,56 @@ export interface FeedEntry {
   actorName: string;
   createdAt: string;
 }
+
+// ─────────────────────────── Dashboard + search ───────────────────────────
+
+/** A period total and its % change vs the period before (null = nothing to compare with). */
+export interface Kpi {
+  value: number;
+  change: number | null;
+}
+
+export interface DashboardSummary {
+  periodDays: 7 | 30 | 90;
+  from: string;
+  generatedAt: string;
+  cached: boolean;
+  kpis: {
+    revenueCents: Kpi;
+    orders: Kpi;
+    averageOrderCents: Kpi;
+    unitsSold: Kpi;
+    openOrders: number;
+    lowStock: number;
+    outOfStock: number;
+    openTickets: number;
+    breachedTickets: number;
+    failedListings: number;
+  };
+  revenueByDay: { day: string; revenueCents: number; orders: number }[];
+  revenueByChannel: { channel: string; revenueCents: number; orders: number }[];
+  ordersByStatus: { status: OrderStatus; orders: number }[];
+  topProducts: {
+    productId: string;
+    name: string;
+    unitsSold: number;
+    revenueCents: number;
+  }[];
+}
+
+/** Each group is null when the caller isn't allowed to read it. */
+export interface SearchResults {
+  products:
+    { id: string; name: string; status: string; variantCount: number }[] | null;
+  orders:
+    | {
+        id: string;
+        orderNumber: string;
+        status: OrderStatus;
+        totalCents: number;
+        customerName: string;
+      }[]
+    | null;
+  customers:
+    { id: string; name: string; email: string; orderCount: number }[] | null;
+}

@@ -4,6 +4,7 @@ import { createBullmqQueue } from "./jobs/bullmqQueue.js";
 import { createJobHandlers } from "./jobs/handlers.js";
 import { createInlineQueue } from "./jobs/inlineQueue.js";
 import { createMemoryEventBus, createRedisEventBus } from "./lib/events.js";
+import { createMemoryCache, createRedisCache } from "./lib/cache.js";
 import { createLogger } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
 import { createLocalStorage, createS3Storage } from "./lib/storage.js";
@@ -26,6 +27,10 @@ const queue = bullmq ?? inline!;
 const events = env.REDIS_URL
   ? createRedisEventBus(env.REDIS_URL, logger)
   : createMemoryEventBus();
+// Dashboard cache: in Redis it's shared by every instance, so one clear reaches them all.
+const cache = env.REDIS_URL
+  ? createRedisCache(env.REDIS_URL, logger)
+  : createMemoryCache();
 
 const handlers = createJobHandlers({
   prisma,
@@ -52,6 +57,7 @@ const app = createApp({
   storage,
   queue,
   events,
+  cache,
   localPublicDir: local?.publicDir,
 });
 const server = app.listen(env.PORT, () => {
@@ -69,6 +75,7 @@ function shutdown(signal: string) {
   server.close(async () => {
     await queue.close();
     await events.close();
+    await cache.close();
     await prisma.$disconnect();
     process.exit(0);
   });

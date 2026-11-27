@@ -161,3 +161,21 @@ The concurrent-removals test once returned two 500 errors instead of clean "not 
 - Notifications are per user; every query filters on the caller's id, so marking someone else's notification returns 404 (tested). The bell shows the unread count and the latest eight; live events keep it current without polling.
 - The activity feed is the audit log as a timeline (admins and managers), with entries linking to the order, product, stock page or ticket they describe.
 - Both use cursor paging ("load more"): they only grow, and new rows arriving while you read don't shift the pages the way `OFFSET` would.
+- **Found by the full test run:** this router is mounted at `/api/v1` itself, so `router.use(requireAuth)` ran for every unknown `/api/v1/...` path and answered 401 instead of 404. Auth is now attached to each of its routes.
+
+## 24. Dashboard: aggregated in SQL, cached for 60 seconds
+
+- **One endpoint, `GET /dashboard/summary?days=7|30|90`**, returns everything the page shows. Every number is computed by Postgres (`SUM`, `COUNT`, `GROUP BY`, `FILTER`), and the eight queries run in parallel. Only totals travel, never the orders themselves.
+- **"vs previous period"** compares the last N days with the N days before them in one query (`CASE WHEN placed_at >= from THEN 'current' ELSE 'previous'`). If the previous period had nothing, the change is `null` and the UI says so instead of showing "+∞%". Cancelled orders never count as revenue.
+- **Days are whole UTC days, and missing days are filled with zero**, so a day without orders shows as a dip to $0, not a line drawn across the gap. Dates are sent to SQL as UTC strings: `placed_at` has no time zone, and a JS `Date` would be sent in the server's zone (IST), moving every day boundary by 5½ hours.
+- **Cache-aside, 60 s, cleared by events.** The summary is cached in Redis (shared by every API instance) or in memory without Redis. Any order, stock, listing or ticket event clears it, and the browser refetches on the same event, so the dashboard is live while repeated views don't hit the database. If the cache fails, the request just computes fresh: a cache error never breaks the page.
+- **Charts:** one series colour (checked for contrast and colour blindness in light and dark mode), thin marks, faint grid, and a hover tooltip on every chart. Channels are sorted largest first; statuses stay in workflow order. The period changes in KPI tiles are shown with an arrow and words, not green/red, because "up" isn't always good. Recharts is loaded with `next/dynamic`, so only the dashboard downloads it. The revenue chart also has a screen-reader table.
+- **Workload tiles** (orders to fulfil, low stock, open/breached tickets, failed listings) link to the already-filtered list behind them.
+- **Tested in a browser:** cancelling an order through the API updated an open dashboard in 0.6 s without a reload.
+
+## 25. Global search (Ctrl+K)
+
+- **`GET /search?q=`** (at least 2 characters) returns the top 5 products (name or any SKU), orders (number, marketplace order id, customer name or email) and customers (name or email). A group the caller can't read is `null`, so it's never searched and the UI hides it (a warehouse user gets no customers, tested).
+- `contains` + `insensitive` becomes `ILIKE '%text%'`, which the `pg_trgm` GIN indexes from the first migration answer without scanning whole tables.
+- **Found by a test:** Prisma does not escape LIKE wildcards, so searching `%` matched every row. One helper, `containsText()`, now escapes `%`, `_` and `\`, and every search box in the API uses it.
+- The dialog opens with Ctrl+K / ⌘K, debounces typing, and supports the arrow keys and Enter. There's no customer page, so a customer result opens the orders list already searched by their email.

@@ -5,6 +5,7 @@ import { pageArgs, pageMeta, pageQuery } from "../../lib/pagination.js";
 import { requirePermission } from "../../middleware/auth.js";
 import { handle } from "../../middleware/validate.js";
 import type { ModuleDeps } from "../moduleDeps.js";
+import { containsText } from "../../lib/search.js";
 
 const listCustomersQuery = z.object({
   ...pageQuery,
@@ -25,8 +26,8 @@ export function customersRoutes({ prisma, requireAuth }: ModuleDeps): Router {
       const where: Prisma.CustomerWhereInput = query.search
         ? {
             OR: [
-              { name: { contains: query.search, mode: "insensitive" } },
-              { email: { contains: query.search, mode: "insensitive" } },
+              { name: containsText(query.search) },
+              { email: containsText(query.search) },
             ],
           }
         : {};

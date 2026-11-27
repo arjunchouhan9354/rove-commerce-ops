@@ -13,6 +13,7 @@ import type {
   listUsersQuery,
   updateUserBody,
 } from "./users.schemas.js";
+import { containsText } from "../../lib/search.js";
 
 export function createUsersService({ prisma }: { prisma: PrismaClient }) {
   return {
@@ -23,8 +24,8 @@ export function createUsersService({ prisma }: { prisma: PrismaClient }) {
           query.status === "all" ? undefined : query.status === "active",
         OR: query.search
           ? [
-              { name: { contains: query.search, mode: "insensitive" } },
-              { email: { contains: query.search, mode: "insensitive" } },
+              { name: containsText(query.search) },
+              { email: containsText(query.search) },
             ]
           : undefined,
       };

@@ -19,6 +19,7 @@ import {
   canMove,
   nextActionsFor,
 } from "./workflow.js";
+import { containsText } from "../../lib/search.js";
 
 type OrderItemRow = { variantId: string; quantity: number };
 
@@ -121,21 +122,18 @@ export function createOrdersService({
         placedAt: query.from || query.to ? placedAt : undefined,
         OR: query.search
           ? [
-              { orderNumber: { contains: query.search, mode: "insensitive" } },
+              { orderNumber: containsText(query.search) },
               {
-                externalOrderId: {
-                  contains: query.search,
-                  mode: "insensitive",
+                externalOrderId: containsText(query.search),
+              },
+              {
+                customer: {
+                  name: containsText(query.search),
                 },
               },
               {
                 customer: {
-                  name: { contains: query.search, mode: "insensitive" },
-                },
-              },
-              {
-                customer: {
-                  email: { contains: query.search, mode: "insensitive" },
+                  email: containsText(query.search),
                 },
               },
             ]

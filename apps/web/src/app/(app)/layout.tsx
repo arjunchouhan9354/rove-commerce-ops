@@ -3,6 +3,7 @@
 import { Loader2Icon, MenuIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { GlobalSearch } from "@/components/layout/global-search";
 import { LiveIndicator } from "@/components/layout/live-indicator";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -80,7 +81,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             >
               <MenuIcon />
             </Button>
-            <div className="flex-1" />
+            <div className="flex flex-1 justify-start">
+              <GlobalSearch />
+            </div>
             <LiveIndicator />
             <NotificationBell />
             <UserMenu />

@@ -58,13 +58,14 @@ function invalidateFor(event: LiveEvent, queryClient: QueryClient) {
         "variant-stock",
         "movements",
         "product",
-        "listings"
+        "listings",
+        "dashboard"
       );
     case "listings.updated":
-      return stale("listings", "marketplaces", "sync-runs");
+      return stale("listings", "marketplaces", "sync-runs", "dashboard");
     case "ticket.updated":
       queryClient.invalidateQueries({ queryKey: ["ticket", event.ticketId] });
-      return stale("tickets");
+      return stale("tickets", "dashboard");
     case "notifications.changed":
       return stale("notifications");
     case "dashboard.refresh":
