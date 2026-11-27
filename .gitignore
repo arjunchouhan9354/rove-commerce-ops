@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Environment files (secrets). Only the examples are committed.
+.env
+.env.*
+!.env.example
+
+# Uploaded files stay on the server, never in Git. The empty folders are kept.
+apps/api/uploads/**
+!apps/api/uploads/products/
+!apps/api/uploads/attachments/
+!apps/api/uploads/**/.gitkeep
+
+# Generated Prisma client
+apps/api/src/generated/
+
+# Test reports
+playwright-report/
+test-results/
+
+# Logs and OS / editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.vercel

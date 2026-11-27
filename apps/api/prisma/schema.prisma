@@ -1,0 +1,13 @@
+// Database schema. Every table, relation and index lives here.
+// After a change: `npm run db:migrate -w apps/api` creates a migration and regenerates the client.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

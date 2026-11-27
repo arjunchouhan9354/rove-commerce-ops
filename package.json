@@ -1,0 +1,30 @@
+{
+  "name": "rove-commerce-ops",
+  "private": true,
+  "description": "Commerce Operations Platform: products, inventory, orders, marketplaces and support in one admin app",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "lint": "npm run lint -w apps/api && npm run lint -w apps/web",
+    "test": "npm run test -w apps/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
+  }
+}
