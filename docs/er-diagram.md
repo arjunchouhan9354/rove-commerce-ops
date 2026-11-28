@@ -48,6 +48,8 @@ erDiagram
         uuid id PK
         uuid user_id FK
         string refresh_token_hash
+        string previous_token_hash
+        timestamp rotated_at
         timestamp expires_at
         timestamp revoked_at
     }
@@ -198,6 +200,8 @@ erDiagram
 - **Every stock change writes a row to `inventory_movements`** (a ledger), so the history of any number can be explained.
 - **Order lines copy SKU, name and price** at order time, so editing a product later doesn't change past orders.
 - **`orders (marketplace_id, external_order_id)` is unique**, so importing the same marketplace order twice can't create a duplicate.
+- **Order numbers** (`RO-100001`…) come from a Postgres sequence (`order_number_seq`), so two orders created at the same moment can never get the same number.
+- **`sessions` keep the previous refresh-token hash** for a few seconds after each rotation, so two tabs refreshing at once aren't mistaken for a stolen token; any older token ends the session.
 - **`orders.version`** is an optimistic lock: a status change with a stale version is rejected with 409.
 - **`audit_logs`** is written in the same transaction as the change it describes, and feeds the activity timelines.
 

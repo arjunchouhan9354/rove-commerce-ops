@@ -8,7 +8,7 @@ import {
   DASHBOARD_CACHE_PREFIX,
 } from "./dashboard.service.js";
 
-const summaryQuery = z.object({
+export const summaryQuery = z.object({
   days: z.enum(["7", "30", "90"]).default("30").transform(Number),
 });
 

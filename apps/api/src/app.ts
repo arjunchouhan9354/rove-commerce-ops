@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
 import type { Logger } from "pino";
 import type { AppEnv } from "./config/env.js";
 import type { PrismaClient } from "./lib/prisma.js";
@@ -9,6 +10,7 @@ import { LOCAL_PUBLIC_PATH, type FileStorage } from "./lib/storage.js";
 import type { JobQueue } from "./jobs/queue.js";
 import type { EventBus } from "./lib/events.js";
 import { createMemoryCache, type Cache } from "./lib/cache.js";
+import { buildOpenApiDocument } from "./docs/openapi.js";
 import { createRequireAuth } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createApiRateLimit } from "./middleware/rateLimit.js";
@@ -79,6 +81,20 @@ export function createApp({
       })
     );
   }
+
+  // API docs (Swagger UI) and the raw OpenAPI document, built from the routes' own Zod schemas.
+  const openApi = buildOpenApiDocument();
+  app.get("/api/docs.json", (_req, res) => {
+    res.json(openApi);
+  });
+  app.use(
+    "/api/docs",
+    swaggerUi.serve,
+    swaggerUi.setup(openApi, {
+      customSiteTitle: "Rove Commerce Ops API",
+      swaggerOptions: { persistAuthorization: true },
+    })
+  );
 
   app.use("/api", createApiRateLimit(env.API_RATE_LIMIT));
   app.use("/api", healthRoutes(prisma));

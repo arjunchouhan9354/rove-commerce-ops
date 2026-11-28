@@ -6,7 +6,7 @@ import { currentUser, requirePermission } from "../../middleware/auth.js";
 import { handle } from "../../middleware/validate.js";
 import type { ModuleDeps } from "../moduleDeps.js";
 
-const listQuery = z.object({
+export const listNotificationsQuery = z.object({
   unreadOnly: z
     .enum(["true", "false"])
     .default("false")
@@ -14,7 +14,7 @@ const listQuery = z.object({
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
-const activityQuery = z.object({
+export const activityQuery = z.object({
   entityType: z
     .enum(["order", "product", "variant", "ticket", "user", "category"])
     .optional(),
@@ -22,7 +22,7 @@ const activityQuery = z.object({
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(30),
 });
-const idParams = z.object({ id: z.uuid() });
+export const notificationIdParams = z.object({ id: z.uuid() });
 
 /**
  * Mounted at /api/v1. Notifications (each user sees only their own) and the activity feed
@@ -41,7 +41,7 @@ export function notificationsRoutes({
   router.get(
     "/notifications",
     requireAuth,
-    handle({ query: listQuery }, async ({ query }, req, res) => {
+    handle({ query: listNotificationsQuery }, async ({ query }, req, res) => {
       const userId = currentUser(req).userId;
       const where: Prisma.NotificationWhereInput = {
         userId,
@@ -68,7 +68,7 @@ export function notificationsRoutes({
   router.post(
     "/notifications/:id/read",
     requireAuth,
-    handle({ params: idParams }, async ({ params }, req, res) => {
+    handle({ params: notificationIdParams }, async ({ params }, req, res) => {
       // The userId in the WHERE means you can only mark your own; anyone else's is "not found".
       const { count } = await prisma.notification.updateMany({
         where: { id: params.id, userId: currentUser(req).userId, readAt: null },

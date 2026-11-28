@@ -7,7 +7,7 @@ import { handle } from "../../middleware/validate.js";
 import type { ModuleDeps } from "../moduleDeps.js";
 import { containsText } from "../../lib/search.js";
 
-const listCustomersQuery = z.object({
+export const listCustomersQuery = z.object({
   ...pageQuery,
   search: z.string().trim().max(100).optional(),
 });

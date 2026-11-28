@@ -6,7 +6,7 @@ import { handle } from "../../middleware/validate.js";
 import { containsText } from "../../lib/search.js";
 import type { ModuleDeps } from "../moduleDeps.js";
 
-const searchQuery = z.object({ q: z.string().trim().min(2).max(100) });
+export const searchQuery = z.object({ q: z.string().trim().min(2).max(100) });
 const LIMIT = 5;
 
 /**
