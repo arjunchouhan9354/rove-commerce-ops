@@ -4,7 +4,8 @@
   "description": "Commerce Operations Platform: products, inventory, orders, marketplaces and support in one admin app",
   "workspaces": [
     "apps/api",
-    "apps/web"
+    "apps/web",
+    "apps/e2e"
   ],
   "engines": {
     "node": ">=24"
@@ -13,11 +14,12 @@
     "dev:api": "npm run dev -w apps/api",
     "dev:web": "npm run dev -w apps/web",
     "build": "npm run build -w apps/api && npm run build -w apps/web",
-    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web && npm run typecheck -w apps/e2e",
     "lint": "npm run lint -w apps/api && npm run lint -w apps/web",
     "test": "npm run test -w apps/api",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:e2e": "npm run test -w apps/e2e"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

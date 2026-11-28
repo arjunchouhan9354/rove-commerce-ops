@@ -101,7 +101,7 @@ Every change to stock (reserve, release, ship, adjust, transfer) is one SQL stat
 - **Proved by tests:** 10 concurrent reservations for the last 3 units → exactly 3 succeed; 8 concurrent removals from 5 units → exactly 5 succeed and stock stops at 0.
 - **Ledger:** every change writes an `inventory_movements` row in the same transaction. Opening count + receipts − shipments ± transfers always equals today's on-hand.
 - **Transfers** lock both warehouse rows in a fixed order (by warehouse id) before changing them, so two opposite transfers at the same moment can't deadlock.
-- **Low-stock alerts** fire only when available stock *crosses* below the threshold (a pure function, unit-tested). Alerting while already low would notify on every sale.
+- **Low-stock alerts** fire only when available stock _crosses_ below the threshold (a pure function, unit-tested). Alerting while already low would notify on every sale.
 - **Marketplaces:** any stock change marks the variant's listings `PENDING` for resync, except listings with a fixed `stockOverride`.
 - These functions take a transaction client, so the orders module can reserve stock for every line of an order inside the order's own transaction: all lines or none.
 
@@ -142,6 +142,7 @@ The concurrent-removals test once returned two 500 errors instead of clean "not 
 - **Downloads use a 5-minute link**, because a browser following a link can't send our in-memory access token. The API checks the permission first, then returns either an S3 pre-signed URL (production) or its own HMAC-signed URL (local storage). Changing the file id or the expiry breaks the signature. Files are always served as downloads (`Content-Disposition: attachment`) with `Content-Security-Policy: sandbox`, so an uploaded file can never run as a page on our domain.
 
 **Found while testing in a browser:**
+
 - If a user kept typing while a slow message (with files) was still sending, the earlier send's success handler cleared the box and wiped the new text. The reply box is now locked while sending, and the success message describes what was actually sent.
 - Opening the download with `window.open` after waiting for the link is often blocked as a pop-up. The page now points the current tab at the link; because the file is an attachment, the browser downloads it and stays on the page.
 - React's purity lint rule flagged `Date.now()` during render in the SLA countdown. A `useNow()` hook now ticks every minute, which also keeps the countdown current.
@@ -179,3 +180,21 @@ The concurrent-removals test once returned two 500 errors instead of clean "not 
 - `contains` + `insensitive` becomes `ILIKE '%text%'`, which the `pg_trgm` GIN indexes from the first migration answer without scanning whole tables.
 - **Found by a test:** Prisma does not escape LIKE wildcards, so searching `%` matched every row. One helper, `containsText()`, now escapes `%`, `_` and `\`, and every search box in the API uses it.
 - The dialog opens with Ctrl+K / ⌘K, debounces typing, and supports the arrow keys and Enter. There's no customer page, so a customer result opens the orders list already searched by their email.
+
+## 26. UX polish: one way to do each thing
+
+- **One permission gate.** The app layout works out the permission a page needs from the same list the sidebar uses (plus the three "new" pages), so the menu and the page can't disagree. A role that opens a link it can't use sees "Not available for your role" instead of a raw 403 error. This replaced five separate per-page checks. It only decides what to show; the API still checks every request.
+- **`useConfirm()` instead of `window.confirm`**, called the same way (`if (await confirm({...}))`), but styled, keyboard and screen-reader friendly, and able to explain the consequence. Used for deleting an image or variant, logging out everywhere, and deactivating a user. Cancelling an order already had its own dialog with a required reason.
+- **Shared states:** `ErrorState` (message plus "Try again") and `EmptyState`. Pages used to show "Nothing here" when loading had actually failed; they now say it failed. Plus a 404 page and an error boundary that keeps the sidebar working if a page crashes.
+- **A toast for every failed action:** a QueryClient-level handler shows the error for any mutation without its own `onError`, so nothing fails silently.
+- **Keyboard and mobile:** a "Skip to content" link, visible focus rings, one `FilterBar`/`SearchInput` on every list (replacing six copies), and long product names wrap so money columns fit on a phone.
+- **Checked by walking every page as every role** with a script (console errors, failed API calls, crashes, horizontal overflow, at 1280 and 390 px).
+- **Found along the way:** background jobs started before the API had its port, so a second copy of the API (e.g. a leftover `npm run dev`) ran imports and syncs before failing with EADDRINUSE. Jobs now start only after the server is listening, and a port clash exits with a clear message.
+
+## 27. End-to-end tests (Playwright) and CI
+
+- **What's covered** (`apps/e2e`, 7 tests): logging in lands on the live dashboard; a wrong password shows the error; logged-out visitors are sent to login; a manager creates a product; a new order is confirmed, packed and shipped (with tracking); a warehouse user receives stock and the count goes up; a viewer sees no edit or status buttons and gets "Not available for your role" on admin pages.
+- **Real everything:** a real browser, the real API and a production build of the web app, on a freshly migrated and seeded test database. API calls are used only for setup (e.g. making the order to work on) and for reading a number to compare; what a test checks always happens in the browser.
+- **Can't touch real data or the dev servers:** the run takes only the `TEST_*` database URLs (never the main one), refuses any database that isn't `rove_test` or a local one, starts its own API and web app on ports 4100/3100, and builds into `.next-e2e`. Background jobs are off, so a random marketplace import can't change what a test asserts.
+- **CI** has two jobs: `checks` (typecheck, lint, unit + integration tests on a Postgres service, build both apps) and `e2e` (Postgres and Redis services; the e2e API uses Redis, so live events and the dashboard cache are tested on Redis there). A failed run uploads screenshots and traces.
+- **Found while setting this up:** the "Neon is down" moments during development were this network's DNS server returning no IPv4 address for Neon's pooler host (public DNS returns three). Locally the e2e run therefore uses the direct database URL. Setting the machine's DNS to 1.1.1.1 / 8.8.8.8 fixes it for the dev server too.

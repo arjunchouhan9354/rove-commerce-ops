@@ -6,6 +6,7 @@ on:
   pull_request:
 
 jobs:
+  # Typecheck, lint, unit + integration tests, and production builds of both apps.
   checks:
     runs-on: ubuntu-latest
 
@@ -53,3 +54,66 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # A real browser against the real API and a production build of the web app,
+  # on a seeded Postgres, with Redis for live events and the dashboard cache.
+  e2e:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rove_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rove_test
+      E2E_REDIS_URL: redis://localhost:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run db:generate -w apps/api
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/e2e
+
+      # Migrates and seeds the database, starts the API and the built web app, runs the tests.
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload the report (screenshots and traces of failures)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report
+          retention-days: 7

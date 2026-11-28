@@ -33,3 +33,6 @@ Thumbs.db
 .vscode/
 .idea/
 .vercel
+
+# End-to-end test build of the web app (kept apart from the dev server's .next)
+.next-e2e/
