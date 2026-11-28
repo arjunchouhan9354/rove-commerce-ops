@@ -11,7 +11,6 @@ import {
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
-  SearchIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -25,7 +24,6 @@ import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -49,6 +47,8 @@ import {
 } from "@/lib/types";
 import { useLiveStatus } from "@/lib/live-events";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { ErrorState } from "@/components/states";
+import { FilterBar, SearchInput } from "@/components/filter-bar";
 
 const BUSY_REFRESH_MS = 3_000;
 
@@ -152,6 +152,13 @@ function MarketplacesView() {
           Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-36" />
           ))}
+        {overview.isError && (
+          <ErrorState
+            className="col-span-full"
+            error={overview.error}
+            onRetry={() => overview.refetch()}
+          />
+        )}
         {overview.data?.map((m) => (
           <Card key={m.id} size="sm">
             <CardHeader>
@@ -213,20 +220,16 @@ function MarketplacesView() {
         ))}
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <div className="relative w-full sm:w-64">
-          <SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            aria-label="Search listings"
-            placeholder="SKU or product"
-            className="pl-8"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
+      <FilterBar>
+        <SearchInput
+          aria-label="Search listings"
+          placeholder="SKU or product"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
         <NativeSelect
           aria-label="Filter by marketplace"
           value={marketplaceId}
@@ -257,7 +260,7 @@ function MarketplacesView() {
             </option>
           ))}
         </NativeSelect>
-      </div>
+      </FilterBar>
 
       <div className="rounded-lg border">
         <Table>
@@ -280,6 +283,16 @@ function MarketplacesView() {
                   </TableCell>
                 </TableRow>
               ))}
+            {listings.isError && (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="py-8 text-center text-destructive"
+                >
+                  Couldn&apos;t load listings: {listings.error.message}
+                </TableCell>
+              </TableRow>
+            )}
             {listings.data?.data.length === 0 && (
               <TableRow>
                 <TableCell
@@ -405,6 +418,26 @@ function MarketplacesView() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {runs.isError && (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="py-6 text-center text-destructive"
+                  >
+                    Couldn&apos;t load sync runs: {runs.error.message}
+                  </TableCell>
+                </TableRow>
+              )}
+              {runs.data?.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="py-6 text-center text-muted-foreground"
+                  >
+                    No sync runs yet.
+                  </TableCell>
+                </TableRow>
+              )}
               {runs.data?.map((run) => (
                 <TableRow key={run.id}>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">

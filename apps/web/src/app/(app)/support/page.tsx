@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -15,7 +15,6 @@ import {
   TicketStatusBadge,
 } from "@/components/support/ticket-badges";
 import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -37,6 +36,7 @@ import {
   type TicketStatus,
 } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { FilterBar, SearchInput } from "@/components/filter-bar";
 
 // useSearchParams() needs a Suspense boundary.
 export default function SupportPage() {
@@ -108,17 +108,13 @@ function SupportView() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            aria-label="Search tickets"
-            placeholder="#number, subject or customer"
-            className="pl-8"
-            value={search}
-            onChange={(e) => reset(setSearch)(e.target.value)}
-          />
-        </div>
+      <FilterBar>
+        <SearchInput
+          aria-label="Search tickets"
+          placeholder="#number, subject or customer"
+          value={search}
+          onChange={(e) => reset(setSearch)(e.target.value)}
+        />
         <NativeSelect
           aria-label="Filter by status"
           value={status}
@@ -165,7 +161,7 @@ function SupportView() {
           />
           SLA breached only
         </label>
-      </div>
+      </FilterBar>
 
       <div className="rounded-lg border">
         <Table>

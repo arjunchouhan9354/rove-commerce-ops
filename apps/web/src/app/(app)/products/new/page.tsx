@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { errorMessages } from "@/lib/field-errors";
 import type { ProductDetail } from "@/lib/types";
 import {
@@ -26,7 +25,6 @@ import {
 import { VariantFields } from "../_components/variant-fields";
 
 export default function NewProductPage() {
-  const { can } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [product, setProduct] = useState(EMPTY_PRODUCT);
@@ -46,15 +44,6 @@ export default function NewProductPage() {
     },
     onError: (error) => setErrors(errorMessages(error)),
   });
-
-  if (!can("products:write")) {
-    return (
-      <PageHeader
-        title="New product"
-        description="Your role can't create products."
-      />
-    );
-  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();

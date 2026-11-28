@@ -15,7 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { errorMessages } from "@/lib/field-errors";
 import { formatMoney, parseMoney } from "@/lib/money";
 import type {
@@ -31,7 +30,6 @@ interface Line {
 }
 
 export default function NewOrderPage() {
-  const { can } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
   const warehouses = useWarehouses();
@@ -52,15 +50,6 @@ export default function NewOrderPage() {
     },
     onError: (error) => setErrors(errorMessages(error)),
   });
-
-  if (!can("orders:manage")) {
-    return (
-      <PageHeader
-        title="New order"
-        description="Your role can't create orders."
-      />
-    );
-  }
 
   // The preview uses catalog prices; the server recalculates everything when the order is saved.
   const subtotal = lines.reduce(

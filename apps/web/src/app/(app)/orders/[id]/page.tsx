@@ -88,7 +88,8 @@ export default function OrderPage() {
                 <TableBody>
                   {o.items.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell>
+                      {/* Long product names wrap, so the money columns stay on screen on a phone. */}
+                      <TableCell className="min-w-36 whitespace-normal">
                         <Link
                           href={`/products/${item.productId}`}
                           className="hover:underline"

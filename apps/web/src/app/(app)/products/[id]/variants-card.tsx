@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/money";
 import type { ProductDetail } from "@/lib/types";
 import { useRefreshProduct } from "./use-product";
 import { VariantDialog } from "./variant-dialog";
+import { useConfirm } from "@/components/confirm-dialog";
 
 export function VariantsCard({
   product,
@@ -29,6 +30,7 @@ export function VariantsCard({
 }) {
   const refresh = useRefreshProduct(product.id);
 
+  const confirm = useConfirm();
   const remove = useMutation({
     mutationFn: (variantId: string) =>
       api(`/api/v1/products/${product.id}/variants/${variantId}`, {
@@ -132,9 +134,15 @@ export function VariantsCard({
                         size="icon-sm"
                         aria-label={`Delete ${variant.sku}`}
                         disabled={remove.isPending}
-                        onClick={() => {
-                          if (window.confirm(`Delete variant ${variant.sku}?`))
-                            remove.mutate(variant.id);
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: `Delete variant ${variant.sku}?`,
+                            description:
+                              "Its stock records and marketplace listings go too. Not possible once it has orders.",
+                            confirmLabel: "Delete variant",
+                            destructive: true,
+                          });
+                          if (ok) remove.mutate(variant.id);
                         }}
                       >
                         <Trash2Icon />

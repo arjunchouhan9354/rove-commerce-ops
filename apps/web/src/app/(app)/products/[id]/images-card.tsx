@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import type { ProductDetail } from "@/lib/types";
 import { useRefreshProduct } from "./use-product";
+import { useConfirm } from "@/components/confirm-dialog";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = "image/jpeg,image/png,image/webp";
@@ -31,6 +32,7 @@ export function ImagesCard({
   const fileInput = useRef<HTMLInputElement>(null);
   const base = `/api/v1/products/${product.id}/media`;
 
+  const confirm = useConfirm();
   const upload = useMutation({
     mutationFn: (file: File) => {
       const form = new FormData();
@@ -159,9 +161,15 @@ export function ImagesCard({
                       size="icon-sm"
                       aria-label="Delete image"
                       disabled={remove.isPending}
-                      onClick={() => {
-                        if (window.confirm("Delete this image?"))
-                          remove.mutate(media.id);
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: "Delete this image?",
+                          description:
+                            "It's removed from the product and from storage. This can't be undone.",
+                          confirmLabel: "Delete image",
+                          destructive: true,
+                        });
+                        if (ok) remove.mutate(media.id);
                       }}
                     >
                       <Trash2Icon />

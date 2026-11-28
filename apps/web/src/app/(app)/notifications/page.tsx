@@ -16,6 +16,7 @@ import { api } from "@/lib/api";
 import { formatDateTime, formatRelative, titleCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { NotificationPage } from "@/lib/types";
+import { ErrorState } from "@/components/states";
 
 export default function NotificationsPage() {
   const queryClient = useQueryClient();
@@ -77,9 +78,14 @@ export default function NotificationsPage() {
             Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-14 w-full" />
             ))}
-          {items.length === 0 && !list.isPending && (
+          {list.isError && (
+            <ErrorState error={list.error} onRetry={() => list.refetch()} />
+          )}
+          {list.isSuccess && items.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Nothing here.
+              {unreadOnly
+                ? "No unread notifications."
+                : "No notifications yet."}
             </p>
           )}
           {items.map((n) => (

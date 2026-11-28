@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { FeedEntry } from "@/lib/types";
+import { ErrorState } from "@/components/states";
 
 const TYPES = [
   { value: "", label: "Everything" },
@@ -47,14 +48,6 @@ export default function ActivityPage() {
     enabled: can("activity:read"),
   });
 
-  if (!can("activity:read")) {
-    return (
-      <PageHeader
-        title="Activity"
-        description="Only admins and managers can see the activity feed."
-      />
-    );
-  }
   const entries = feed.data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
@@ -79,6 +72,8 @@ export default function ActivityPage() {
         <CardContent>
           {feed.isPending ? (
             <Skeleton className="h-64 w-full" />
+          ) : feed.isError ? (
+            <ErrorState error={feed.error} onRetry={() => feed.refetch()} />
           ) : (
             <ActivityList
               entries={entries}

@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ImageIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { ImageIcon, PlusIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -32,6 +31,7 @@ import {
 } from "@/lib/types";
 import { useCategories } from "@/lib/use-categories";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { FilterBar, SearchInput } from "@/components/filter-bar";
 
 const SORT_OPTIONS = [
   { value: "-updatedAt", label: "Recently updated" },
@@ -95,17 +95,13 @@ export default function ProductsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <div className="relative w-full sm:w-72">
-          <SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            aria-label="Search products"
-            placeholder="Search name, brand or SKU"
-            className="pl-8"
-            value={search}
-            onChange={(e) => onFilter(setSearch)(e.target.value)}
-          />
-        </div>
+      <FilterBar>
+        <SearchInput
+          aria-label="Search products"
+          placeholder="Search name, brand or SKU"
+          value={search}
+          onChange={(e) => onFilter(setSearch)(e.target.value)}
+        />
         <NativeSelect
           aria-label="Filter by category"
           value={categoryId}
@@ -143,7 +139,7 @@ export default function ProductsPage() {
             </option>
           ))}
         </NativeSelect>
-      </div>
+      </FilterBar>
 
       <div className="rounded-lg border">
         <Table>

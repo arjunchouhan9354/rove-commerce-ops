@@ -6,7 +6,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { NativeSelect } from "@/components/native-select";
@@ -14,7 +13,6 @@ import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -30,6 +28,8 @@ import { formatRelative, titleCase } from "@/lib/format";
 import { ROLES, type Paged, type Role, type User } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { CreateUserDialog } from "./create-user-dialog";
+import { useConfirm } from "@/components/confirm-dialog";
+import { FilterBar, SearchInput } from "@/components/filter-bar";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -52,6 +52,7 @@ export default function UsersPage() {
     enabled: can("users:manage"),
   });
 
+  const confirm = useConfirm();
   const updateUser = useMutation({
     mutationFn: ({
       id,
@@ -66,12 +67,6 @@ export default function UsersPage() {
     },
     onError: (error) => toast.error(error.message),
   });
-
-  if (!can("users:manage")) {
-    return (
-      <PageHeader title="Users" description="Only admins can manage users." />
-    );
-  }
 
   // Any filter change starts again from page 1.
   const changeFilter =
@@ -89,17 +84,13 @@ export default function UsersPage() {
         actions={<CreateUserDialog />}
       />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <div className="relative w-full sm:w-64">
-          <SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            aria-label="Search users"
-            placeholder="Search name or email"
-            className="pl-8"
-            value={search}
-            onChange={(e) => changeFilter(setSearch)(e.target.value)}
-          />
-        </div>
+      <FilterBar>
+        <SearchInput
+          aria-label="Search users"
+          placeholder="Search name or email"
+          value={search}
+          onChange={(e) => changeFilter(setSearch)(e.target.value)}
+        />
         <NativeSelect
           aria-label="Filter by role"
           value={role}
@@ -123,7 +114,7 @@ export default function UsersPage() {
           <option value="active">Active</option>
           <option value="inactive">Deactivated</option>
         </NativeSelect>
-      </div>
+      </FilterBar>
 
       <div className="rounded-lg border">
         <Table>
@@ -217,14 +208,23 @@ export default function UsersPage() {
                       variant={user.isActive ? "outline" : "secondary"}
                       size="sm"
                       disabled={isMe || updateUser.isPending}
-                      onClick={() => {
-                        const verb = user.isActive
-                          ? "Deactivate"
-                          : "Reactivate";
-                        const note = user.isActive
-                          ? " They will be logged out on every device."
-                          : "";
-                        if (window.confirm(`${verb} ${user.name}?${note}`)) {
+                      onClick={async () => {
+                        const ok = await confirm(
+                          user.isActive
+                            ? {
+                                title: `Deactivate ${user.name}?`,
+                                description:
+                                  "They're logged out on every device and can't log in until reactivated.",
+                                confirmLabel: "Deactivate",
+                                destructive: true,
+                              }
+                            : {
+                                title: `Reactivate ${user.name}?`,
+                                description: "They can log in again.",
+                                confirmLabel: "Reactivate",
+                              }
+                        );
+                        if (ok) {
                           updateUser.mutate({
                             id: user.id,
                             changes: { isActive: !user.isActive },

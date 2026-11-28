@@ -13,6 +13,7 @@ import { api, setAccessToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { describeDevice, formatDateTime, formatRelative } from "@/lib/format";
 import type { DeviceSession } from "@/lib/types";
+import { useConfirm } from "@/components/confirm-dialog";
 
 export default function SessionsPage() {
   const queryClient = useQueryClient();
@@ -24,6 +25,7 @@ export default function SessionsPage() {
     queryFn: () => api<{ data: DeviceSession[] }>("/api/v1/auth/sessions"),
   });
 
+  const confirm = useConfirm();
   const revoke = useMutation({
     mutationFn: (id: string) =>
       api(`/api/v1/auth/sessions/${id}`, { method: "DELETE" }),
@@ -53,11 +55,15 @@ export default function SessionsPage() {
           <Button
             variant="destructive"
             disabled={logoutEverywhere.isPending}
-            onClick={() => {
-              if (
-                window.confirm("Log out on every device, including this one?")
-              )
-                logoutEverywhere.mutate();
+            onClick={async () => {
+              const ok = await confirm({
+                title: "Log out everywhere?",
+                description:
+                  "Every device, including this one, will need to log in again.",
+                confirmLabel: "Log out everywhere",
+                destructive: true,
+              });
+              if (ok) logoutEverywhere.mutate();
             }}
           >
             Log out everywhere

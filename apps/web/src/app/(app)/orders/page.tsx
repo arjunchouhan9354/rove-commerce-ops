@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -35,6 +35,7 @@ import {
   type Paged,
 } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { FilterBar, SearchInput } from "@/components/filter-bar";
 
 // useSearchParams() needs a Suspense boundary.
 export default function OrdersPage() {
@@ -110,17 +111,13 @@ function OrdersList({ initialSearch }: { initialSearch: string }) {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            aria-label="Search orders"
-            placeholder="Order number or customer"
-            className="pl-8"
-            value={search}
-            onChange={(e) => filter(setSearch)(e.target.value)}
-          />
-        </div>
+      <FilterBar>
+        <SearchInput
+          aria-label="Search orders"
+          placeholder="Order number or customer"
+          value={search}
+          onChange={(e) => filter(setSearch)(e.target.value)}
+        />
         {canSeeMarketplaces && (
           <NativeSelect
             aria-label="Filter by channel"
@@ -170,7 +167,7 @@ function OrdersList({ initialSearch }: { initialSearch: string }) {
             onChange={(e) => filter(setTo)(e.target.value)}
           />
         </label>
-      </div>
+      </FilterBar>
 
       <div className="rounded-lg border">
         <Table>

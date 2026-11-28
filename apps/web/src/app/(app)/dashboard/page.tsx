@@ -103,7 +103,7 @@ function Dashboard() {
                 aria-pressed={p === days}
                 onClick={() => choosePeriod(p)}
                 className={cn(
-                  "rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors",
+                  "rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                   p === days &&
                     "bg-background font-medium text-foreground shadow-sm"
                 )}

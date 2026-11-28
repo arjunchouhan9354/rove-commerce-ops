@@ -39,16 +39,6 @@ const handlers = createJobHandlers({
   queue,
   logger,
 });
-if (env.RUN_WORKER) {
-  if (bullmq) await bullmq.startWorker(handlers);
-  else {
-    inline!.setHandlers(handlers);
-    inline!.startTimers();
-  }
-}
-logger.info(
-  `Jobs: ${bullmq ? "BullMQ (Redis)" : "in-process queue (no REDIS_URL)"}, worker ${env.RUN_WORKER ? "on" : "off"}`
-);
 
 const app = createApp({
   env,
@@ -60,8 +50,25 @@ const app = createApp({
   cache,
   localPublicDir: local?.publicDir,
 });
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, async () => {
   logger.info(`API listening on http://localhost:${env.PORT}`);
+  // Jobs start only once we own the port: a second copy that can't listen (see below)
+  // must not run imports and syncs in the background on its way out.
+  if (env.RUN_WORKER) {
+    if (bullmq) await bullmq.startWorker(handlers);
+    else {
+      inline!.setHandlers(handlers);
+      inline!.startTimers();
+    }
+  }
+  logger.info(
+    `Jobs: ${bullmq ? "BullMQ (Redis)" : "in-process queue (no REDIS_URL)"}, worker ${env.RUN_WORKER ? "on" : "off"}`
+  );
+});
+// e.g. EADDRINUSE: another copy of the API already runs on this port. Say so clearly and exit.
+server.on("error", (err) => {
+  logger.fatal({ err }, `Could not start the API on port ${env.PORT}`);
+  process.exit(1);
 });
 
 /**

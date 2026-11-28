@@ -14,7 +14,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
 import { errorMessages } from "@/lib/field-errors";
 import {
   TICKET_PRIORITIES,
@@ -33,7 +32,6 @@ const SLA_TEXT: Record<TicketPriority, string> = {
 };
 
 export default function NewTicketPage() {
-  const { can } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -66,14 +64,6 @@ export default function NewTicketPage() {
     },
     onError: (error) => setErrors(errorMessages(error)),
   });
-
-  if (!can("support:write"))
-    return (
-      <PageHeader
-        title="New ticket"
-        description="Your role can't open tickets."
-      />
-    );
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();

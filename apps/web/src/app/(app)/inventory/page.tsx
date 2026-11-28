@@ -1,11 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeftRightIcon,
-  SearchIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
+import { ArrowLeftRightIcon, SlidersHorizontalIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -18,7 +14,6 @@ import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -32,6 +27,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { InventorySummary, Paged, StockRow } from "@/lib/types";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { FilterBar, SearchInput } from "@/components/filter-bar";
 
 // useSearchParams() needs a Suspense boundary in the App Router.
 export default function InventoryPage() {
@@ -140,20 +136,16 @@ function InventoryView() {
         />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            aria-label="Search stock"
-            placeholder="Search SKU or product"
-            className="pl-8"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
+      <FilterBar>
+        <SearchInput
+          aria-label="Search stock"
+          placeholder="Search SKU or product"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
         <NativeSelect
           aria-label="Filter by warehouse"
           value={warehouseId}
@@ -177,7 +169,7 @@ function InventoryView() {
           />
           Low stock only
         </label>
-      </div>
+      </FilterBar>
 
       <div className="rounded-lg border">
         <Table>
