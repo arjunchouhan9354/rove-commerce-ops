@@ -2,11 +2,11 @@
 
 One admin app for a multi-channel seller: **products, inventory, orders, marketplace listings (Amazon, Walmart, Shopify, eBay, Best Buy) and customer support**, with live updates, a dashboard and role-based access.
 
-|                        |                                                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Live app**           | _added after deployment_                                                                                 |
-| **API docs (Swagger)** | `<api-url>/api/docs` · locally http://localhost:4000/api/docs                                            |
-| **Demo logins**        | password `Demo@1234` for all: `admin@` · `manager@` · `warehouse@` · `support@` · `viewer@demo.rove.dev` |
+|                        |                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Live app**           | https://rove-commerce-ops.vercel.app (free tiers: the first load can take up to a minute while the API wakes up) |
+| **API docs (Swagger)** | https://rove-api-8u18.onrender.com/api/docs · locally http://localhost:4000/api/docs                             |
+| **Demo logins**        | password `Demo@1234` for all: `admin@` · `manager@` · `warehouse@` · `support@` · `viewer@demo.rove.dev`         |
 
 - [Architecture](docs/architecture.md): diagrams of the system, a request, login, jobs and live updates
 - [Database](docs/er-diagram.md): ER diagram, design notes, indexes

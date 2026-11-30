@@ -105,7 +105,8 @@ export default function NewOrderPage() {
       <div className="grid max-w-4xl gap-4">
         <FormErrors messages={errors} />
 
-        <Card>
+        {/* overflow-visible: the search results list must be able to hang below the card */}
+        <Card className="overflow-visible">
           <CardHeader>
             <CardTitle>Customer and warehouse</CardTitle>
           </CardHeader>
@@ -171,7 +172,7 @@ export default function NewOrderPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="overflow-visible">
           <CardHeader>
             <CardTitle>Items</CardTitle>
           </CardHeader>

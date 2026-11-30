@@ -90,7 +90,7 @@ export default function NewTicketPage() {
           </Button>
         }
       />
-      <Card className="max-w-3xl">
+      <Card className="max-w-3xl overflow-visible">
         <CardContent className="grid gap-4">
           <FormErrors messages={errors} />
           <div className="grid gap-4 sm:grid-cols-2">
